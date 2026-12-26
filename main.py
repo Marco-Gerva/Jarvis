@@ -673,7 +673,10 @@ async def websocket_handler(websocket, path=None):
                                 response = llm_instance.chat(messages=messages, tools=tools)
 
                             # Send response
-                            send_response = response.answer if hasattr(response, 'answer') else str(response)
+                            # Try answer attribute first (newer llm_local), fall back to str(response)
+                            send_response = getattr(response, 'answer', None)
+                            if send_response is None:
+                                send_response = str(response)
                             await websocket.send(json.dumps({
                                 "type": "echo",
                                 "original": data,
