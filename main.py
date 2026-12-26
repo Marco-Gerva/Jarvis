@@ -55,6 +55,9 @@ class Jarvis:
         # Security Scanner
         self.security_scanner = SecurityScanner()
         self._last_security_scan = 0
+
+        # Conversation memory for persisting context between HUD messages
+        self.memory = ConversationMemory()
         self._security_scan_interval = 86400  # 24 hours in seconds
 
         # Scheduled security scans
@@ -609,12 +612,12 @@ async def websocket_handler(websocket, path=None):
                         }))
                 else:
                     # Add user message to conversation memory
-                    if 'jarvis' in dir() and jarvis.memory:
+                    if jarvis is not None and jarvis.memory:
                         jarvis.memory.add_message("user", data.get("original", ""))
 
                     # Build message history from memory for LLM context
                     recent = []
-                    if 'jarvis' in dir() and jarvis.memory:
+                    if jarvis is not None and jarvis.memory:
                         recent = jarvis.memory.get_recent_messages(5)
                     messages = [{"role": msg["role"], "content": msg["content"]} for msg in recent]
                     # Add current message

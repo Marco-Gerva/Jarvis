@@ -652,7 +652,7 @@ class SecurityScanner:
         msg = f"🛡️ <b>Security Scan Report</b>\n"
         msg += f"🆔 Scan ID: <code>{summary['scan_id']}</code>\n"
         msg += f"⏱️ Durata: {summary['duration_seconds']}s\n"
-        msg += f"🖥️ Piattaforma: {summary['platform']}\n\n"
+        msg += f"🖥️ Piattaforma: {summary.get('platform', 'Sconosciuta')}\n\n"
 
         msg += f"<b>Riepilogo:</b>\n"
         for sev, count in summary['by_severity'].items():

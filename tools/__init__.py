@@ -9,6 +9,7 @@ No existing file serves this purpose - new tools module for function calling.
 
 from .registry import ToolRegistry, tool
 from .builtin import get_system_stats, get_current_time, run_shell_command
+from . import ha_tools  # noqa: F401 - registers @tool decorated HA functions
 
 __all__ = [
     "ToolRegistry",
