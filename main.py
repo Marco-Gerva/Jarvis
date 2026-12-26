@@ -620,17 +620,61 @@ async def websocket_handler(websocket, path=None):
                     # Add current message
                     messages.append({"role": "user", "content": data.get("original", "")})
 
-                    # Process message through LLM and send response
+                    # Process message through LLM and send response (with tool support)
                     try:
                         # Get LLM instance from jarvis (jarvis is module-level, initialized in main())
                         llm_instance = jarvis.llm if jarvis is not None else None
-                        # LocalLLM.chat() expects messages: List[Dict[str, str]]
+                        # LocalLLM.chat() expects messages: List[Dict[str, str]], optional tools
                         if llm_instance:
-                            response = llm_instance.chat(messages=messages)  # sync method, no await
+                            # Build tools from registry for function calling
+                            from tools.registry import get_registry
+                            registry = get_registry()
+                            tools = registry.to_openai_format()
+
+                            # Call chat with tools for function calling support
+                            response = llm_instance.chat(messages=messages, tools=tools)  # sync method, no await
+
+                            if response.tool_calls:
+                                # Handle tool calls - execute each and get results
+                                assistant_msg = {"role": "assistant", "content": "", "tool_calls": []}
+                                for tc in response.tool_calls:
+                                    assistant_msg["tool_calls"].append({
+                                        "id": tc.get("id", f"call_{len(assistant_msg['tool_calls'])+1}"),
+                                        "type": "function",
+                                        "function": tc["function"]
+                                    })
+                                # Add assistant message with tool calls to memory
+                                if jarvis and jarvis.memory:
+                                    jarvis.memory.add_message("assistant", "", tool_calls=response.tool_calls)
+
+                                # Execute each tool call
+                                for tc in response.tool_calls:
+                                    tool_name = tc["function"]["name"]
+                                    tool_args = tc["function"]["arguments"]
+
+                                    try:
+                                        tool_result = registry.execute(tool_name, tool_args)
+                                        tool_result_str = json.dumps(tool_result) if not isinstance(tool_result, str) else tool_result
+                                    except Exception as e:
+                                        tool_result_str = json.dumps({"error": str(e)})
+
+                                    # Add tool result to messages for LLM context
+                                    messages.append({
+                                        "role": "tool",
+                                        "content": tool_result_str,
+                                        "name": tool_name,
+                                        "tool_call_id": tc.get("id", f"call_1")
+                                    })
+
+                                # Recursively call chat with tool results to get final answer
+                                response = llm_instance.chat(messages=messages, tools=tools)
+
+                            # Send response
+                            send_response = response.answer if hasattr(response, 'answer') else str(response)
                             await websocket.send(json.dumps({
                                 "type": "echo",
                                 "original": data,
-                                "response": response.answer if hasattr(response, 'answer') else str(response)
+                                "response": send_response
                             }))
                         else:
                             await websocket.send(json.dumps({
