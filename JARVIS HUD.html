@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JARVIS HUD</title>
+<meta name="claude:search" content="Replica web del JARVIS HUD: pannello Iron-Man-style con Arc Reactor neurale animato al centro, card CPU/RAM/GPU/BATT in alto, orologio e data centrali, pulsanti CHAT VOCALE / WAKE WORD / VOICE TEST a sinistra, SEC QUICK / SEC FULL a destra, e una chat box in basso. Tema blu/ciano scuro stile sci-fi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: dark;
+    --bg-dark:#0a0c14;
+    --arc-blue:#00c8ff;
+    --arc-blue-dim:#0096e6;
+    --arc-cyan:#00ffff;
+    --text-dim:#8cb4dc;
+    --text-muted:#507890;
+    --success:#00ffb4;
+    --warning:#ffc850;
+    --gold:#ffd700;
+    --border-glow:rgba(0,200,255,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;}
+  body{
+    margin:0;background:var(--bg-dark);color:var(--arc-blue);
+    font-family:'Rajdhani',sans-serif;overflow:hidden;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px);
+    font-size:14px;  /* Minimum body text size for legibility */
+  }
+  .app{display:flex;flex-direction:column;height:100vh;height:100%;min-width:900px;overflow:auto;}
+
+  /* ── TOP BAR ── */
+  .top-bar{
+    height:110px;flex:0 0 110px;display:flex;align-items:center;
+    padding:0 20px;gap:16px;
+    box-sizing: border_box;
+  }
+  .side-group{display:flex;gap:20px;}
+  .side-group.right{margin-left:auto;}
+  .center-time{
+    flex:1;
+    margin:0;
+    display:flex;flex-direction:column;
+    align-items:center;gap:10px;
+  }
+  .date-label{font-size:12px;color:var(--text-dim);letter-spacing:2px;}
+  .time-label{font-family:'Orbitron',sans-serif;font-weight:900;font-size:26px;color:var(--arc-blue);letter-spacing:4px;}
+  .jarvis-label{font-family:'Orbitron',sans-serif;font-weight:900;font-size:16px;color:var(--arc-blue);letter-spacing:8px;}
+
+  .data-card{width:110px;}
+  .data-card .top{display:flex;align-items:baseline;gap:8px;}
+  .data-card .title{font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;color:var(--arc-blue);letter-spacing:1px;}
+  .data-card .value{font-family:'Orbitron',sans-serif;font-weight:900;font-size:18px;color:#fff;}
+  .data-card .bar{height:4px;border-radius:2px;background:rgba(0,0,0,0.3);margin-top:4px;overflow:hidden;}
+  .data-card .bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--arc-blue-dim),var(--arc-blue));transition:width .4s ease;}
+
+  /* ── CENTER PANEL ── */
+  .center-panel{flex:1;display:flex;flex-direction:column;min-height:0;}
+  .content{flex:1;display:flex;align-items:center;padding:0 20px;gap:20px;min-height:0;}
+
+  .voice-group,.security-group{display:flex;flex-direction:column;gap:8px;align-items:center;}
+
+  .ctrl-btn{
+    width:140px;height:36px;border-radius:5px;background:transparent;
+    font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;letter-spacing:1px;
+    cursor:pointer;transition:background .15s,color .15s;
+  }
+  .ctrl-btn.gold{border:1px solid var(--gold);color:var(--gold);background:rgba(255,215,0,.1);}
+  .ctrl-btn.gold:hover,.ctrl-btn.gold.active{background:var(--gold);color:#0a0e17;}
+  .ctrl-btn.success{border:1px solid var(--success);color:var(--success);background:rgba(0,255,180,.1);}
+  .ctrl-btn.success:hover,.ctrl-btn.success.active{background:var(--success);color:#0a0e17;}
+  .ctrl-btn.blue{border:1px solid var(--arc-blue);color:var(--arc-blue);background:rgba(0,200,255,.1);}
+  .ctrl-btn.blue:hover{background:var(--arc-blue);color:#0a0e17;}
+  .ctrl-btn.warning{border:1px solid var(--warning);color:var(--warning);background:rgba(255,200,80,.1);}
+  .ctrl-btn.warning:hover{background:var(--warning);color:#0a0e17;}
+
+  .reactor-container{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;}
+  #reactor{width:min(45vh,420px);height:min(45vh,420px);min-width:300px;min-height:300px;}
+
+  .greeting{text-align:center;font-family:'Orbitron',sans-serif;font-weight:500;font-size:12px;color:var(--gold);letter-spacing:1px;margin-bottom:6px;}
+
+  .chat-wrapper{padding:0 0 50px 0;display:flex;justify-content:center;}
+  .transcript-box{width:min(820px,90vw);height:220px;padding:8px 16px;display:flex;flex-direction:column;gap:8px;}
+  .transcript-box .header{display:flex;align-items:center;gap:12px;}
+  .transcript-box .t-label{font-family:'Orbitron',sans-serif;font-weight:700;font-size:11px;color:var(--arc-blue);letter-spacing:1px;}
+  .transcript-box .muted{margin-left:auto;font-family:'Orbitron',sans-serif;font-size:11px;color:var(--text-muted);}
+  .transcript-display{
+    flex:1;min-height:50px;overflow-y:auto;background:rgba(0,0,0,.25);
+    border:1px solid rgba(0,200,255,.15);border-radius:6px;color:#fff;
+    font-family:'Rajdhani',sans-serif;font-size:12px;padding:8px;
+  }
+  .transcript-display .tu{color:#00c8ff;font-weight:700;}
+  .transcript-display .jarvis{color:#ffd700;font-weight:700;}
+  .chat-input{
+    height:36px;resize:none;background:rgba(0,200,255,.05);
+    border:1px solid var(--border-glow);border-radius:5px;color:#fff;
+    padding:6px 12px;font-family:'Orbitron',sans-serif;font-size:13px;outline:none;
+  }
+  .chat-input:focus{border-color:var(--gold);}
+
+  .bottom-bar{height:10px;flex:0 0 10px;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="top-bar">
+    <div class="side-group">
+      <div class="data-card" id="card-cpu"></div>
+    </div>
+    <div class="center-time">
+      <div class="date-label" id="date-label"></div>
+      <div class="time-label" id="time-label">--:--:--</div>
+      <div class="jarvis-label">J.A.R.V.I.S.</div>
+    </div>
+    <div class="side-group right">
+      <div class="data-card" id="card-ram"></div>
+    </div>
+  </div>
+
+  <div class="center-panel">
+    <div class="content">
+      <div class="voice-group">
+        <button class="ctrl-btn gold" id="btn-voice-chat" title="Premi per parlare (alternativa a Fn+F4)">CHAT VOCALE</button>
+        <button class="ctrl-btn success active" id="btn-wake-word" title="Always listening per 'Hey Jarvis'">WAKE WORD: ON</button>
+        <button class="ctrl-btn blue" id="btn-voice-test">VOICE TEST</button>
+      </div>
+
+      <div class="reactor-container">
+        <canvas id="reactor"></canvas>
+      </div>
+
+      <div class="security-group">
+        <button class="ctrl-btn gold" id="btn-sec-quick">SEC QUICK</button>
+        <button class="ctrl-btn warning" id="btn-sec-full">SEC FULL</button>
+      </div>
+    </div>
+
+    <div class="greeting" id="greeting">Buongiorno Marco</div>
+
+    <div class="chat-wrapper">
+      <div class="transcript-box">
+        <div class="header">
+          <span class="t-label">🎤 TRANSCRIPTION / CHAT</span>
+          <span class="muted">💬 Invio per inviare • Shift+Invio nuova riga</span>
+        </div>
+        <div class="transcript-display" id="transcript"></div>
+        <textarea class="chat-input" id="chat-input" placeholder="Scrivi un messaggio... (Invio per inviare, Shift+Enter per nuova riga)"></textarea>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-bar"></div>
+</div>
+
+<script>
+/* ---------- WebSocket Bridge to JARVIS Backend ---------- */
+let hudWs = null;
+let hudWsRetryCount = 0;
+const maxRetries = 5;
+
+function hudWsConnect() {
+  const hostname = location.hostname;
+  const wsPath = `ws://${hostname}:8081`;
+  hudWs = new WebSocket(wsPath);
+
+  hudWs.onopen = function() {
+    hudWsRetryCount = 0;
+    console.log("✅ Connesso al backend JARVIS via WebSocket");
+    // Request initial status
+    if (hudWs.readyState === WebSocket.OPEN) {
+      hudWs.send(JSON.stringify({ type: "get_status" }));
+    }
+  };
+
+  hudWs.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    handleHudMessage(data);
+  };
+
+  hudWs.onclose = function() {
+    console.warn("⚠️ Disconnessione WebSocket dal backend JARVIS");
+    reconnectHudWs();
+  };
+
+  hudWs.onerror = function(error) {
+    console.error("❌ Errore WebSocket dal backend JARVIS", error);
+  };
+}
+
+function handleHudMessage(data) {
+  const type = data.type;
+
+  switch (type) {
+    case "status_update":
+      if (data.running !== undefined) {
+        const btn = document.getElementById('btn-wake-word');
+        if (btn) {
+          btn.textContent = data.running ? 'WAKE WORD: ON' : 'WAKE WORD: OFF';
+          btn.classList.toggle('active', data.running);
+        }
+      }
+      if (data.telegram) {
+        const statusEl = document.getElementById('telegram-status');
+        if (statusEl) {
+          statusEl.textContent = data.telegram === 'connected' ? '🟢 Connesso' : '🔴 Disconnesso';
+        }
+      }
+      if (data.llm) {
+        const llmEl = document.getElementById('llm-model');
+        if (llmEl) {
+          llmEl.textContent = data.llm;
+        }
+      }
+      if (data.voice !== undefined) {
+        const voiceBtn = document.getElementById('btn-wake-word');
+        if (voiceBtn) {
+          voiceBtn.textContent = data.voice === 'active' ? 'WAKE WORD: ON' : 'WAKE WORD: OFF';
+          voiceBtn.classList.toggle('active', data.voice === 'active');
+        }
+      }
+      if (data.ha_connected !== undefined) {
+        const haEl = document.getElementById('ha-status');
+        if (haEl) {
+          haEl.textContent = data.ha_connected ? '🟢 Connesso' : '🔴 Disconnesso';
+        }
+      }
+      // NEW: Update CPU and RAM system stats
+      updateSystemStats(data);
+      break;
+
+    case "echo":
+      // LLM response from chat message
+      if (data.response) {
+        const transcript = document.getElementById('transcript');
+        if (transcript) {
+          const span = document.createElement('div');
+          span.innerHTML = `<span class="jarvis">JARVIS:</span> ${data.response}`;
+          transcript.appendChild(span);
+          transcript.scrollTop = transcript.scrollHeight;
+        }
+      }
+      break;
+
+    case "security_result":
+      if (data.success) {
+        console.log("🛡️ Risultato scansione sicurezza dal backend:", data.findings, "findings");
+        // Could show a notification or update UI
+        const resultEl = document.getElementById('security-result');
+        if (resultEl) {
+          resultEl.textContent = `🛡️ Scansione completata: ${data.findings} findings`;
+          resultEl.className = 'success';
+        }
+      }
+      break;
+
+    case "pong":
+      console.log("📡 Pong ricevuto dal backend");
+      break;
+
+    case "echo":
+      // Echo test - could show the sent message
+      break;
+  }
+}
+
+function reconnectHudWs() {
+  hudWsRetryCount++;
+  if (hudWsRetryCount >= maxRetries) {
+    console.error("❌ Massimo numero di riconnessioni raggiunto per WebSocket al backend JARVIS");
+    return;
+  }
+  const delay = Math.min(1000 * 2 ** hudWsRetryCount, 30000);
+  console.log(`🔄 Tentativo di riconnessione WebSocket tra ${delay}ms (tentativo ${hudWsRetryCount}/${maxRetries})`);
+  setTimeout(() => {
+    hudWsConnect();
+  }, delay);
+}
+
+function hudWsSend(message) {
+  if (hudWs && hudWs.readyState === WebSocket.OPEN) {
+    hudWs.send(JSON.stringify(message));
+    return true;
+  }
+  console.warn("⚠️ WebSocket non aperto, impossibile inviare messaggio");
+  return false;
+}
+
+// Make hudWsSend available globally
+window.hudWsSend = hudWsSend;
+
+// Auto-connect on page load when WebSocket is available
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof WebSocket !== 'undefined' && !hudWs) {
+    hudWsConnect();
+  }
+});
+
+/* ---------- Data cards (CPU/RAM) ---------- */
+function makeCard(el,title){
+  el.innerHTML = `<div class="top"><span class="title">${title}</span><span class="value">--%</span></div>
+                  <div class="bar"><div class="bar-fill" style="width:0%"></div></div>`;
+}
+['cpu','ram'].forEach(id=>makeCard(document.getElementById('card-'+id), id.toUpperCase()));
+
+function updateCard(id, pct){
+  const el = document.getElementById('card-'+id);
+  el.querySelector('.value').textContent = pct + '%';
+  const fill = el.querySelector('.bar-fill');
+  fill.style.width = pct+'%';
+  fill.style.background = pct>=85 ? 'linear-gradient(90deg,#ff0066,#0096c8)'
+                          : pct>=70 ? 'linear-gradient(90deg,#ff9900,#0096c8)'
+                          : 'linear-gradient(90deg,var(--arc-blue-dim),var(--arc-blue))';
+}
+// Handle system stats from WebSocket status_update
+function updateSystemStats(data){
+  console.log("📊 updateSystemStats called with data:", data);
+  if (data.cpu !== undefined && data.cpu !== null) {
+    updateCard('cpu', Math.round(data.cpu));
+    console.log("✅ CPU updated to", Math.round(data.cpu), "%");
+  } else {
+    console.warn("⚠️ CPU data not found in status_update:", data);
+  }
+  if (data.ram !== undefined && data.ram !== null) {
+    updateCard('ram', Math.round(data.ram));
+    console.log("✅ RAM updated to", Math.round(data.ram), "%");
+  } else {
+    console.warn("⚠️ RAM data not found in status_update:", data);
+  }
+}
+
+/* ---------- Clock / greeting ---------- */
+function updateTime(){
+  const now = new Date();
+  document.getElementById('time-label').textContent = now.toLocaleTimeString('it-IT');
+  document.getElementById('date-label').textContent = now.toLocaleDateString('it-IT',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}).toUpperCase();
+  const h = now.getHours();
+  const g = h<12 ? 'Buongiorno' : h<18 ? 'Buon pomeriggio' : h<22 ? 'Buonasera' : 'Buonanotte';
+  document.getElementById('greeting').textContent = g + ' Marco';
+}
+updateTime();
+setInterval(updateTime, 1000);
+
+/* ---------- Buttons ---------- */
+document.getElementById('btn-wake-word').addEventListener('click', function(){
+  this.classList.toggle('active');
+  this.textContent = this.classList.contains('active') ? 'WAKE WORD: ON' : 'WAKE WORD: OFF';
+});
+document.getElementById('btn-voice-chat').addEventListener('click', function(){
+  this.classList.toggle('active');
+});
+
+// SECURITY SCAN BUTTONS - connect to backend via WebSocket
+document.getElementById('btn-sec-quick').addEventListener('click', function(){
+  if (hudWs && hudWs.readyState === WebSocket.OPEN) {
+    hudWsSend({ type: "run_security_quick" });
+    console.log("🔍 Richiesta scansione rapida inviata al backend");
+  } else {
+    console.warn("⚠️ WebSocket non ancora connesso");
+    hudWsConnect();
+  }
+});
+
+document.getElementById('btn-sec-full').addEventListener('click', function(){
+  if (hudWs && hudWs.readyState === WebSocket.OPEN) {
+    hudWsSend({ type: "run_security_full" });
+    console.log("🛡️ Richiesta scansione completa inviata al backend");
+  } else {
+    console.warn("⚠️ WebSocket non ancora connesso");
+    hudWsConnect();
+  }
+});
+
+/* ---------- Chat ---------- */
+const transcript = document.getElementById('transcript');
+const chatInput = document.getElementById('chat-input');
+function addLine(who,text){
+  const span = document.createElement('div');
+  span.innerHTML = `<span class="${who==='Tu'?'tu':'jarvis'}">${who}:</span> ${text}`;
+  transcript.appendChild(span);
+  transcript.scrollTop = transcript.scrollHeight;
+}
+function sendMessage(){
+  const text = chatInput.value.trim();
+  if(!text) return;
+  addLine('Tu', text);
+  chatInput.value = '';
+
+  // Send message to backend via WebSocket
+  if (hudWs && hudWs.readyState === WebSocket.OPEN) {
+    hudWsSend({ type: "echo", original: text });
+    console.log("💬 Messaggio inviato al backend:", text);
+  } else {
+    console.warn("⚠️ WebSocket non connesso, messaggio locale");
+    setTimeout(()=>addLine('JARVIS','Ho ricevuto il tuo messaggio, Marco.'), 1000);
+  }
+}
+chatInput.addEventListener('keydown', e=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+
+/* ===================================================================
+   NEURAL ARC REACTOR — canvas replica of NeuralArcReactorWidget
+   =================================================================== */
+const canvas = document.getElementById('reactor');
+const ctx = canvas.getContext('2d');
+let W=0,H=0,size=0;
+
+function resize(){
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width*dpr;
+  canvas.height = rect.height*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  W = rect.width; H = rect.height;
+  size = Math.min(W,H)/2;
+}
+window.addEventListener('resize', resize);
+
+const rand = Math.random;
+
+/* decorative particles (reduced count for web performance) */
+const particles = [];
+for(let i=0;i<150;i++){
+  const r = rand();
+  const radiusFactor = 0.05 + Math.pow(r,0.3)*0.85;
+  particles.push({
+    angle: rand()*360,
+    radiusFactor, baseRadiusFactor: radiusFactor,
+    size: 0.6+rand()*2.0,
+    speedMult: 0.5+rand()*1.5,
+    dir: rand()<0.8 ? -1 : 1,
+    depthLayer: Math.floor(rand()*4),
+    alphaBase: 0.05+rand()*0.12,
+    pulsePhase: rand()*360,
+    pulseSpeed: 0.008+rand()*0.03,
+    zOffset: (rand()*2-1)*0.4,
+  });
+}
+
+/* network nodes ("neuroni") + nearest-neighbour links */
+const NODE_COUNT = 48;
+const nodes = [];
+for(let i=0;i<NODE_COUNT;i++){
+  const r = rand();
+  nodes.push({
+    angle: rand()*360,
+    radiusFactor: 0.22 + Math.pow(r,0.6)*0.72,
+    dir: rand()<0.6 ? -1 : 1,
+    speed: 0.05+rand()*0.12,
+    size: 1.6+rand()*1.8,
+    glowPhase: rand()*360,
+    glowSpeed: 0.5+rand()*1.2,
+  });
+}
+let links = [];
+function nodePos(n){
+  const rad = n.angle*Math.PI/180;
+  return [n.radiusFactor*Math.cos(rad), n.radiusFactor*Math.sin(rad)];
+}
+function recomputeLinks(){
+  const pos = nodes.map(nodePos);
+  const linkMap = {};
+  for(let i=0;i<nodes.length;i++){
+    const dists = [];
+    for(let j=0;j<nodes.length;j++){
+      if(i===j) continue;
+      const dx=pos[i][0]-pos[j][0], dy=pos[i][1]-pos[j][1];
+      dists.push([dx*dx+dy*dy, j]);
+    }
+    dists.sort((a,b)=>a[0]-b[0]);
+    linkMap[i] = [dists[0][1], dists[1][1]];
+  }
+  const seen = new Set(); const conns=[];
+  for(const i in linkMap){
+    for(const j of linkMap[i]){
+      const a=Math.min(+i,j), b=Math.max(+i,j);
+      const key=a+'-'+b;
+      if(seen.has(key)) continue;
+      seen.add(key); conns.push([a,b]);
+    }
+  }
+  links = conns;
+}
+recomputeLinks();
+let rebuildCounter=0;
+function refreshSomeLinks(){
+  const pos = nodes.map(nodePos);
+  for(let k=0;k<4;k++){
+    const i = Math.floor(rand()*nodes.length);
+    const dists=[];
+    for(let j=0;j<nodes.length;j++){
+      if(i===j) continue;
+      const dx=pos[i][0]-pos[j][0], dy=pos[i][1]-pos[j][1];
+      dists.push([dx*dx+dy*dy,j]);
+    }
+    dists.sort((a,b)=>a[0]-b[0]);
+  }
+  // periodic full relink keeps the web lightweight & simple
+  recomputeLinks();
+}
+
+let netPulses = [];
+
+let glowPhase=0, glowDir=1;
+let voiceActive=false;
+
+function drawBackground(){
+  const g = ctx.createRadialGradient(0,0,0,0,0,size*1.5);
+  g.addColorStop(0,'rgba(5,8,20,0.24)');
+  g.addColorStop(0.5,'rgba(2,4,12,0.16)');
+  g.addColorStop(1,'rgba(0,0,5,0)');
+  ctx.fillStyle=g;
+  ctx.beginPath(); ctx.arc(0,0,size*1.5,0,Math.PI*2); ctx.fill();
+}
+
+function drawParticles(){
+  for(const p of particles){
+    const radius = size*p.radiusFactor;
+    const rad = p.angle*Math.PI/180;
+    const x = radius*Math.cos(rad), y = radius*Math.sin(rad);
+    const pulseAlpha = p.alphaBase*(0.5+0.5*Math.sin(p.pulsePhase*Math.PI/180));
+    const colors = ['0,180,255','100,200,255','150,220,255','200,230,255'];
+    const col = colors[p.depthLayer] || colors[0];
+
+    const glow = ctx.createRadialGradient(x,y,0,x,y,p.size*4);
+    glow.addColorStop(0, `rgba(${col},${pulseAlpha})`);
+    glow.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x,y,p.size*3,0,Math.PI*2); ctx.fill();
+
+    const core = ctx.createRadialGradient(x,y,0,x,y,p.size);
+    core.addColorStop(0, `rgba(255,255,255,${Math.min(1,pulseAlpha+0.23)})`);
+    core.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = core;
+    ctx.beginPath(); ctx.arc(x,y,p.size,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawLinks(){
+  for(const [a,b] of links){
+    const [x1,y1raw] = nodePos(nodes[a]); const [x2,y2raw] = nodePos(nodes[b]);
+    const x1s=x1*size, y1s=y1raw*size, x2s=x2*size, y2s=y2raw*size;
+    const g = ctx.createLinearGradient(x1s,y1s,x2s,y2s);
+    g.addColorStop(0,'rgba(0,180,255,0.14)');
+    g.addColorStop(0.5,'rgba(100,210,255,0.22)');
+    g.addColorStop(1,'rgba(0,180,255,0.14)');
+    ctx.strokeStyle = g; ctx.lineWidth=0.8; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(x1s,y1s); ctx.lineTo(x2s,y2s); ctx.stroke();
+  }
+}
+
+function drawNodePulses(){
+  netPulses.forEach(pulse=>{
+    let n1 = nodes[pulse.a], n2 = nodes[pulse.b];
+    if(pulse.reverse){ [n1,n2]=[n2,n1]; }
+    const [px1,py1] = nodePos(n1); const [px2,py2] = nodePos(n2);
+    const x1=px1*size, y1=py1*size, x2=px2*size, y2=py2*size;
+    const progress = pulse.progress;
+    const tail = Math.max(0, progress-0.18);
+    const hx=x1+(x2-x1)*progress, hy=y1+(y2-y1)*progress;
+    const tx=x1+(x2-x1)*tail, ty=y1+(y2-y1)*tail;
+    const fade = 1-progress;
+    const g = ctx.createLinearGradient(tx,ty,hx,hy);
+    g.addColorStop(0,'rgba(255,255,255,0)');
+    g.addColorStop(1,`rgba(255,255,255,${0.9*fade})`);
+    ctx.strokeStyle=g; ctx.lineWidth=1.8; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(tx,ty); ctx.lineTo(hx,hy); ctx.stroke();
+
+    const hg = ctx.createRadialGradient(hx,hy,0,hx,hy,5);
+    hg.addColorStop(0,`rgba(255,255,255,${fade})`);
+    hg.addColorStop(1,'rgba(255,255,255,0)');
+    ctx.fillStyle=hg;
+    ctx.beginPath(); ctx.arc(hx,hy,3,0,Math.PI*2); ctx.fill();
+  });
+}
+
+function drawNodes(){
+  for(const n of nodes){
+    const [px,py] = nodePos(n);
+    const x=px*size, y=py*size;
+    const pulse = 0.6+0.4*Math.sin(n.glowPhase*Math.PI/180);
+    const nodeSize = n.size*(0.85+0.3*pulse);
+    const alpha = (150+90*pulse)/255;
+
+    const glow = ctx.createRadialGradient(x,y,0,x,y,nodeSize*3);
+    glow.addColorStop(0, `rgba(120,220,255,${alpha*0.5})`);
+    glow.addColorStop(1, 'rgba(0,150,255,0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(x,y,nodeSize*3,0,Math.PI*2); ctx.fill();
+
+    ctx.fillStyle = `rgba(210,240,255,${alpha})`;
+    ctx.beginPath(); ctx.arc(x,y,nodeSize,0,Math.PI*2); ctx.fill();
+  }
+}
+
+function drawOuterRing(){
+  const ringRadius = size*0.97;
+  ctx.strokeStyle='rgba(0,180,255,0.35)';
+  ctx.lineWidth=1.2;
+  ctx.setLineDash([6,5]);
+  ctx.beginPath(); ctx.arc(0,0,ringRadius,0,Math.PI*2); ctx.stroke();
+
+  ctx.strokeStyle='rgba(0,200,255,0.24)';
+  ctx.lineWidth=1;
+  ctx.setLineDash([1,4]);
+  ctx.beginPath(); ctx.arc(0,0,ringRadius*0.72,0,Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  ctx.strokeStyle='rgba(0,220,255,0.43)';
+  ctx.lineWidth=1.4;
+  for(let deg=0; deg<360; deg+=15){
+    const rad = deg*Math.PI/180;
+    const x1=(ringRadius-6)*Math.cos(rad), y1=(ringRadius-6)*Math.sin(rad);
+    const x2=ringRadius*Math.cos(rad), y2=ringRadius*Math.sin(rad);
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  }
+
+  const labels = [["CHAT",-90],["MEMORIA",-30],["CERVELLO",45],["VOCE",90],["SISTEMA",150],["SENSORI",-135]];
+  const labelRadius = ringRadius*0.72;
+  ctx.font = "7px Rajdhani, sans-serif";
+  ctx.fillStyle = 'rgba(120,210,255,0.59)';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  for(const [text,deg] of labels){
+    const rad = deg*Math.PI/180;
+    const lx = labelRadius*Math.cos(rad), ly = labelRadius*Math.sin(rad);
+    let tangent = deg+90;
+    const norm = ((tangent%360)+360)%360;
+    if(norm>90 && norm<270) tangent+=180;
+    ctx.save();
+    ctx.translate(lx,ly);
+    ctx.rotate(tangent*Math.PI/180);
+    ctx.fillText(text,0,0);
+    ctx.restore();
+  }
+}
+
+function drawCore(){
+  const glowRadius = size*(0.18+0.12*glowPhase);
+  const core = ctx.createRadialGradient(0,0,0,0,0,glowRadius*3);
+  core.addColorStop(0.00, `rgba(255,255,255,${Math.min(1,(220*glowPhase+100)/255)})`);
+  core.addColorStop(0.15, `rgba(220,240,255,${Math.min(1,(180*glowPhase+80)/255)})`);
+  core.addColorStop(0.35, `rgba(100,200,255,${Math.min(1,(140*glowPhase+60)/255)})`);
+  core.addColorStop(0.60, `rgba(0,150,255,${Math.min(1,(100*glowPhase+40)/255)})`);
+  core.addColorStop(0.85, `rgba(0,80,200,${Math.min(1,(50*glowPhase+20)/255)})`);
+  core.addColorStop(1.00, 'rgba(0,40,120,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(0,0,glowRadius*3,0,Math.PI*2); ctx.fill();
+
+  const inner = ctx.createRadialGradient(0,0,0,0,0,glowRadius*0.8);
+  inner.addColorStop(0,'rgba(255,255,255,1)');
+  inner.addColorStop(0.5,'rgba(230,245,255,0.78)');
+  inner.addColorStop(1,'rgba(180,220,255,0.39)');
+  ctx.fillStyle = inner;
+  ctx.beginPath(); ctx.arc(0,0,glowRadius*0.8,0,Math.PI*2); ctx.fill();
+
+  if(voiceActive){
+    const vb = ctx.createRadialGradient(0,0,0,0,0,glowRadius*2.2);
+    vb.addColorStop(0,'rgba(255,255,255,0.59)');
+    vb.addColorStop(0.3,'rgba(150,220,255,0.35)');
+    vb.addColorStop(0.7,'rgba(0,180,255,0.16)');
+    vb.addColorStop(1,'rgba(0,100,200,0)');
+    ctx.fillStyle = vb;
+    ctx.beginPath(); ctx.arc(0,0,glowRadius*2.2,0,Math.PI*2); ctx.fill();
+  }
+
+  for(let ring=0; ring<3; ring++){
+    const ringRadius = glowRadius*(1.3+ring*0.4);
+    const ringAlpha = Math.max(0,(60*(1-ring*0.25)*(0.5+0.5*Math.sin(glowPhase*Math.PI*2)))/255);
+    ctx.strokeStyle = `rgba(0,200,255,${ringAlpha})`;
+    ctx.lineWidth=1.5; ctx.lineCap='round';
+    ctx.beginPath(); ctx.arc(0,0,ringRadius,0,Math.PI*2); ctx.stroke();
+  }
+}
+
+function animateState(){
+  glowPhase += 0.004*glowDir;
+  if(glowPhase>=1){ glowPhase=1; glowDir=-1; }
+  else if(glowPhase<=0){ glowPhase=0; glowDir=1; }
+
+  for(const p of particles){
+    p.angle = (p.angle + 0.35*p.speedMult*p.dir) % 360;
+    p.pulsePhase = (p.pulsePhase + p.pulseSpeed) % 360;
+    const zOsc = p.zOffset*Math.sin(p.pulsePhase*Math.PI/180);
+    const rOsc = 0.05*Math.sin(p.pulsePhase*Math.PI/180);
+    p.radiusFactor = Math.max(0.08, Math.min(0.85, p.baseRadiusFactor + rOsc + zOsc*0.3));
+  }
+
+  for(const n of nodes){
+    n.angle = (n.angle + n.speed*n.dir) % 360;
+    n.glowPhase = (n.glowPhase + n.glowSpeed) % 360;
+  }
+
+  rebuildCounter++;
+  if(rebuildCounter>=90){ rebuildCounter=0; refreshSomeLinks(); }
+
+  if(links.length && rand()<0.35){
+    const [a,b] = links[Math.floor(rand()*links.length)];
+    netPulses.push({a,b,progress:0,speed:0.025+rand()*0.03,reverse:rand()<0.5});
+  }
+  netPulses = netPulses.filter(p=>{ p.progress += p.speed; return p.progress<1; });
+}
+
+function frame(){
+  ctx.clearRect(0,0,W,H);
+  ctx.save();
+  ctx.translate(W/2,H/2);
+  drawBackground();
+  drawParticles();
+  drawLinks();
+  drawNodePulses();
+  drawNodes();
+  drawCore();
+  drawOuterRing();
+  ctx.restore();
+  animateState();
+  requestAnimationFrame(frame);
+}
+
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

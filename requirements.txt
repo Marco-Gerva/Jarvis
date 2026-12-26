@@ -1,0 +1,25 @@
+# Core dependencies
+# --- Google Gmail API: DISABILITATO (non si usa Google Cloud per ora) ---
+# google-auth-oauthlib==1.2.1
+# google-api-python-client==2.148.0
+# google-auth-httplib2==0.2.0
+python-telegram-bot==21.6
+python-dotenv==1.0.1
+requests==2.32.3
+ollama==0.4.2
+
+# Voice Assistant
+openai-whisper==20250625
+pyttsx3==2.99
+sounddevice==0.5.6
+pyaudio==0.2.14
+pvporcupine==4.0.3
+
+# Utilities
+loguru==0.7.2
+pydantic==2.9.2
+pydantic-settings==2.5.2
+
+# Testing
+pytest==8.3.3
+pytest-mock==3.14.0

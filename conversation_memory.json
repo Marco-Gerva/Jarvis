@@ -1,0 +1,39 @@
+{
+  "messages": [
+    {
+      "role": "user",
+      "content": "Ciao Marco, come stai?",
+      "timestamp": "2026-12-24T21:29:36.422653"
+    },
+    {
+      "role": "jarvis",
+      "content": "Sto bene, grazie!",
+      "timestamp": "2026-12-24T21:29:36.422806"
+    },
+    {
+      "role": "user",
+      "content": "Ciao Marco, come stai?",
+      "timestamp": "2026-12-24T21:38:03.972896+00:00"
+    },
+    {
+      "role": "jarvis",
+      "content": "Sto bene, grazie!",
+      "timestamp": "2026-12-24T21:38:03.973117+00:00"
+    },
+    {
+      "role": "user",
+      "content": "Parlami di Python",
+      "timestamp": "2026-12-24T21:38:03.975977+00:00"
+    },
+    {
+      "role": "jarvis",
+      "content": "Python \u00e8 un'ottimo linguaggio!",
+      "timestamp": "2026-12-24T21:38:03.976200+00:00"
+    },
+    {
+      "role": "user",
+      "content": "test message",
+      "timestamp": "2026-12-25T12:26:39.158524+00:00"
+    }
+  ]
+}

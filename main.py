@@ -1,0 +1,735 @@
+# Jarvis Main Orchestrator
+# Coordinates Gmail polling, classification, Telegram alerts, and Security scanning
+
+import asyncio
+import signal
+import sys
+import json
+import time
+import platform
+from datetime import datetime
+from typing import Optional, Set
+from pathlib import Path
+
+import psutil
+import websockets
+from loguru import logger
+
+from config import get_settings, settings
+# --- Gmail DISABILITATO: non si usa Google Cloud per ora ---
+# from gmail_client import GmailClient
+from telegram_bot import TelegramBot
+# from classifier import filter_collaboration_emails, ClassificationResult
+from llm_local import LocalLLM, create_qa_handler
+from conversation_memory import ConversationMemory
+from security_scanner import SecurityScanner
+from voice_assistant import VoiceAssistant, VoiceConfig, HotkeyListener
+from ha_websocket import start_ha_websocket, stop_ha_websocket
+from tools.ha_tools import ha_control_light
+
+
+# Module-level jarvis instance, initialized in main()
+jarvis = None
+
+
+class Jarvis:
+    """Main Jarvis orchestrator."""
+
+    def __init__(self):
+        self.settings = get_settings()
+        # --- Gmail DISABILITATO ---
+        # self.gmail = GmailClient()
+        self.telegram = TelegramBot()
+        self.classifier_threshold = 0.5
+
+        # Initialize LLM with backend selection (auto: freellmapi -> colibri -> ollama)
+        # Can be overridden via environment variable LLM_BACKEND
+        import os
+        llm_backend = os.getenv("LLM_BACKEND", "auto")
+        self.llm = LocalLLM(provider=llm_backend)
+
+        self.running = False
+        self._processed_ids = set()  # Track processed email IDs
+        self._load_processed_ids()
+
+        # Security Scanner
+        self.security_scanner = SecurityScanner()
+        self._last_security_scan = 0
+        self._security_scan_interval = 86400  # 24 hours in seconds
+
+        # Scheduled security scans
+        self._last_quick_scan = 0
+        self._quick_scan_interval = 600  # 10 minutes in seconds
+        self._last_full_scan = 0
+        self._full_scan_interval = 3600  # 1 hour in seconds
+
+        # Voice Assistant (local microphone/speakers)
+        self.voice_assistant: Optional[VoiceAssistant] = None
+        self._voice_enabled = True  # Voice ENABLED by default
+
+        # HUD log callback (set by JarvisWorker when running in HUD mode)
+        self._hud_log_callback = None
+
+        # Shared Q&A handler (used by both Telegram and Voice)
+        self.qa_handler = create_qa_handler(self.llm)
+        self.telegram.set_message_handler(self.qa_handler)
+
+        # Deal Finder (auto-send tech deals >50% from monitored channels)
+        from deal_finder import DealFinder
+        self.deal_finder = DealFinder(auto_send_threshold=50)
+        self.deal_finder.set_telegram_bot(self.telegram)
+
+        # Command handlers will be set up in initialize() after telegram is ready
+        # self._setup_security_commands()  # Moved to initialize()
+        # self._setup_voice_commands()     # Moved to initialize()
+
+    def _setup_voice_commands(self) -> None:
+        """Register voice-related Telegram command handlers."""
+        from telegram.ext import CommandHandler
+
+        self.telegram.application.add_handler(CommandHandler("voice_on", self.cmd_voice_on))
+        self.telegram.application.add_handler(CommandHandler("voice_off", self.cmd_voice_off))
+        self.telegram.application.add_handler(CommandHandler("voice_wake", self.cmd_voice_wake))
+        self.telegram.application.add_handler(CommandHandler("voice_status", self.cmd_voice_status))
+        self.telegram.application.add_handler(CommandHandler("voice_test", self.cmd_voice_test))
+
+    async def cmd_voice_on(self, update, context) -> None:
+        """Handle /voice_on command - enable voice assistant with wake word."""
+        if self.voice_assistant and self.voice_assistant.running:
+            await update.message.reply_text("🎤 Voice Assistant già attivo")
+            return
+
+        await update.message.reply_text("🎤 Avvio Voice Assistant con Wake Word...")
+        success = await self._start_voice_assistant()
+        if success:
+            self.voice_assistant.config.wake_word_enabled = True
+            await update.message.reply_text(
+                "✅ <b>Voice Assistant ATTIVO</b>\n\n"
+                "🔊 <b>Wake Word: ON</b> - Di' \"Hey Jarvis\"\n"
+                "⌨️ <b>Hotkey:</b> F16 (Fn+F4) per push-to-talk\n"
+                "💬 <b>Chat vocale:</b> premi CHAT VOCALE nell'HUD",
+                parse_mode="HTML"
+            )
+        else:
+            await update.message.reply_text("❌ Errore avvio Voice Assistant. Controlla log.")
+
+    async def cmd_voice_off(self, update, context) -> None:
+        """Handle /voice_off command - disable voice assistant completely."""
+        if hasattr(self, 'hotkey_listener') and self.hotkey_listener:
+            self.hotkey_listener.stop()
+            self.hotkey_listener = None
+        if self.voice_assistant:
+            self.voice_assistant.stop()
+            self.voice_assistant = None
+        await update.message.reply_text("🔇 <b>Voice Assistant DISATTIVATO</b>\n\nWake word e chat vocale spenti.", parse_mode="HTML")
+
+    async def cmd_voice_wake(self, update, context) -> None:
+        """Handle /voice_wake command - toggle wake word on/off."""
+        if not self.voice_assistant or not self.voice_assistant.running:
+            await update.message.reply_text("❌ Voice Assistant non attivo. Usa /voice_on prima.")
+            return
+
+        new_state = not self.voice_assistant.config.wake_word_enabled
+        self.voice_assistant.config.wake_word_enabled = new_state
+
+        if new_state:
+            # Restart voice loop to pick up wake word
+            if self.voice_assistant.running and self.voice_assistant.audio_stream is None:
+                import threading
+                threading.Thread(target=self.voice_assistant.voice_loop, daemon=True).start()
+            await update.message.reply_text("✅ <b>Wake Word ATTIVATA</b> - Always listening per \"Hey Jarvis\"", parse_mode="HTML")
+        else:
+            await update.message.reply_text("🔇 <b>Wake Word DISATTIVATA</b> - Solo chat vocale manuale (CHAT VOCALE / F16)", parse_mode="HTML")
+
+    async def cmd_voice_status(self, update, context) -> None:
+        """Handle /voice_status command - show voice assistant status."""
+        if self.voice_assistant and self.voice_assistant.running:
+            state = self.voice_assistant.state.value
+            wake = "✅ ON" if self.voice_assistant.config.wake_word_enabled else "❌ OFF"
+            msg = (
+                f"🎤 <b>Voice Assistant: ATTIVO</b>\n\n"
+                f"Stato: {state}\n"
+                f"Wake Word: {wake}\n"
+                f"Modello STT: {self.voice_assistant.config.stt_model}\n"
+                f"Hotkey: F16 (Fn+F4)\n\n"
+                f"Comandi:\n"
+                f"• /voice_wake - Toggle wake word\n"
+                f"• /voice_test - Test TTS\n"
+                f"• /voice_off - Spegni tutto"
+            )
+        else:
+            msg = "🎤 <b>Voice Assistant: SPENTO</b>\n\nUsa /voice_on per attivarlo"
+        await update.message.reply_html(msg)
+
+    async def cmd_voice_test(self, update, context) -> None:
+        """Handle /voice_test command - test TTS."""
+        if self.voice_assistant and self.voice_assistant.running:
+            self.voice_assistant.speak("Test voce Jarvis. Tutto funziona correttamente.")
+            await update.message.reply_text("🔊 Test audio inviato")
+        else:
+            await update.message.reply_text("❌ Voice Assistant non attivo. Usa /voice_on prima.")
+
+    # ─── HUD Wrapper Methods (callable without Telegram params) ─────────
+
+    async def hud_voice_on(self) -> bool:
+        """Enable voice assistant from HUD."""
+        if self.voice_assistant and self.voice_assistant.running:
+            logger.info("🎤 Voice Assistant già attivo")
+            return True
+
+        logger.info("🎤 Avvio Voice Assistant da HUD...")
+        success = await self._start_voice_assistant()
+        if success:
+            logger.info("✅ Voice Assistant attivo!")
+        else:
+            logger.error("❌ Errore avvio Voice Assistant")
+        return success
+
+    async def hud_voice_off(self) -> None:
+        """Disable voice assistant from HUD."""
+        if hasattr(self, 'hotkey_listener') and self.hotkey_listener:
+            self.hotkey_listener.stop()
+            self.hotkey_listener = None
+        if self.voice_assistant:
+            self.voice_assistant.stop()
+            self.voice_assistant = None
+        logger.info("🔇 Voice Assistant disattivato")
+        # Emit STANDBY status to HUD
+        if hasattr(self, '_hud_voice_status_callback') and self._hud_voice_status_callback:
+            try:
+                self._hud_voice_status_callback("STANDBY")
+            except Exception:
+                pass
+
+    def hud_voice_test(self) -> None:
+        """Test TTS from HUD."""
+        if self.voice_assistant and self.voice_assistant.running:
+            self.voice_assistant.speak("Test voce Jarvis. Tutto funziona correttamente.")
+            logger.info("🔊 Test audio inviato")
+        else:
+            logger.warning("❌ Voice Assistant non attivo. Usa VOICE ON prima.")
+
+    async def hud_security_quick(self) -> dict:
+        """Run quick security scan from HUD."""
+        logger.info("⚡ Scansione rapida da HUD (processi + rete)...")
+        result = await self._run_security_scan(quick=True)
+        logger.info("✅ Scansione rapida completata")
+        return result
+
+    async def hud_security_full(self) -> dict:
+        """Run full security scan from HUD."""
+        logger.info("🛡️ Scansione completa da HUD (tutti i controlli)...")
+        result = await self._run_security_scan(quick=False)
+        logger.info("✅ Scansione completa terminata")
+        return result
+
+    async def _start_voice_assistant(self) -> bool:
+        """Initialize and start voice assistant."""
+        try:
+            # Configure voice assistant
+            voice_config = VoiceConfig(
+                stt_model="base",
+                stt_language="it",
+                stt_device="cpu",
+                tts_rate=180,
+                tts_volume=0.9,
+                wake_word_enabled=True,  # Enable wake word with OpenWakeWord (free, no API key)
+                porcupine_access_key="",  # Legacy (Porcupine fallback)
+                openwakeword_model="hey_jarvis",  # OpenWakeWord model
+                openwakeword_threshold=0.3,
+            )
+
+            # Use shared Q&A handler + pass LLM for chat with history
+            self.voice_assistant = VoiceAssistant(voice_config, self.qa_handler, self.llm)
+
+            # Share context (last email, etc.)
+            self.voice_assistant.set_context(getattr(self.telegram, '_last_email_context', {}))
+
+            # Set up state callback for logging AND HUD status sync
+            def on_voice_state(state):
+                logger.debug(f"🎤 Voice state: {state.value}")
+                # Map VoiceState to status strings for HUD
+                status_map = {
+                    VoiceState.IDLE: "STANDBY",
+                    VoiceState.LISTENING: "LISTENING",
+                    VoiceState.PROCESSING: "ACTIVE",
+                    VoiceState.SPEAKING: "ACTIVE",
+                    VoiceState.ERROR: "ERROR",
+                }
+                status = status_map.get(state, "STANDBY")
+                # Emit to HUD if callback is set (patched by JarvisWorker)
+                if hasattr(self, '_hud_voice_status_callback') and self._hud_voice_status_callback:
+                    try:
+                        self._hud_voice_status_callback(status)
+                    except Exception:
+                        pass
+
+            self.voice_assistant.on_state_change = on_voice_state
+
+            # Start in background thread
+            success = self.voice_assistant.start()
+
+            if success:
+                # Start hotkey listener (F16 = Fn+F4 on MacBook for push-to-talk)
+                self.hotkey_listener = HotkeyListener(self.voice_assistant, hotkey="f16")
+                self.hotkey_listener.start()
+                logger.info("⌨️ Hotkey F16 (Fn+F4) attivo per push-to-talk")
+                # Emit initial ACTIVE status
+                if hasattr(self, '_hud_voice_status_callback') and self._hud_voice_status_callback:
+                    try:
+                        self._hud_voice_status_callback("ACTIVE")
+                    except Exception:
+                        pass
+            else:
+                # Emit ERROR status on failure
+                if hasattr(self, '_hud_voice_status_callback') and self._hud_voice_status_callback:
+                    try:
+                        self._hud_voice_status_callback("ERROR")
+                    except Exception:
+                        pass
+
+            return success
+        except Exception as e:
+            logger.error(f"❌ Errore avvio Voice Assistant: {e}")
+            if hasattr(self, '_hud_voice_status_callback') and self._hud_voice_status_callback:
+                try:
+                    self._hud_voice_status_callback("ERROR")
+                except Exception:
+                    pass
+            return False
+
+    def _setup_security_commands(self) -> None:
+        """Register security-related Telegram command handlers."""
+        # Add security commands to the bot's application
+        from telegram.ext import CommandHandler
+
+        self.telegram.application.add_handler(CommandHandler("security", self.cmd_security))
+        self.telegram.application.add_handler(CommandHandler("security_quick", self.cmd_security_quick))
+        self.telegram.application.add_handler(CommandHandler("security_full", self.cmd_security_full))
+
+    async def cmd_security(self, update, context) -> None:
+        """Handle /security command - run quick scan and show summary."""
+        await update.message.reply_text("🔍 Avvio scansione sicurezza rapida...")
+        result = await self._run_security_scan(quick=True)
+        msg = self.security_scanner.format_for_telegram(result, max_findings=3)
+        await update.message.reply_html(msg)
+
+    async def cmd_security_quick(self, update, context) -> None:
+        """Handle /security_quick command - quick scan (processes + network)."""
+        await update.message.reply_text("⚡ Scansione rapida in corso (processi + rete)...")
+        result = await self._run_security_scan(quick=True)
+        msg = self.security_scanner.format_for_telegram(result, max_findings=5)
+        await update.message.reply_html(msg)
+
+    async def cmd_security_full(self, update, context) -> None:
+        """Handle /security_full command - full comprehensive scan."""
+        await update.message.reply_text("🛡️ Scansione completa in corso (tutti i controlli)...\n⏱️ Può richiedere 30-60 secondi")
+        result = await self._run_security_scan(quick=False)
+        msg = self.security_scanner.format_for_telegram(result, max_findings=10)
+        await update.message.reply_html(msg)
+
+        # Also save full report to file
+        report_file = f"security_report_{result['scan_id']}.json"
+        with open(report_file, 'w') as f:
+            json.dump(result, f, indent=2, ensure_ascii=False)
+        await update.message.reply_text(f"📄 Report completo salvato: {report_file}")
+
+    async def _run_security_scan(self, quick: bool = False) -> dict:
+        """Run security scan in thread pool to avoid blocking."""
+        loop = asyncio.get_event_loop()
+        if quick:
+            return await loop.run_in_executor(None, self.security_scanner.run_quick_scan)
+        else:
+            return await loop.run_in_executor(None, self.security_scanner.run_full_scan)
+
+    async def _maybe_run_scheduled_security_scan(self) -> None:
+        """Run scheduled security scans (quick and full) on their intervals.
+        Results are stored internally and only sent via Telegram when requested via /security command."""
+        import time
+        now = time.time()
+
+        # Quick scan every 10 minutes
+        if now - self._last_quick_scan >= self._quick_scan_interval:
+            logger.info("⚡ Esecuzione scansione sicurezza rapida programmata...")
+            result = await self._run_security_scan(quick=True)
+            self._last_quick_scan = now
+            # Store result for on-demand retrieval via /security command
+            self._last_quick_scan_result = result
+            logger.info(f"✅ Quick scan completato: {result['total_findings']} findings")
+
+        # Full scan every hour
+        if now - self._last_full_scan >= self._full_scan_interval:
+            logger.info("🛡️ Esecuzione scansione sicurezza completa programmata...")
+            result = await self._run_security_scan(quick=False)
+            self._last_full_scan = now
+            # Store result for on-demand retrieval via /security command
+            self._last_full_scan_result = result
+            logger.info(f"✅ Full scan completato: {result['total_findings']} findings")
+
+    def _signal_handler(self, signum, frame):
+        """Handle shutdown signals."""
+        logger.info(f"🛑 Segnale {signum} ricevuto - arresto in corso...")
+        self.running = False
+
+    def _load_processed_ids(self) -> None:
+        """Load previously processed email IDs from file."""
+        processed_file = Path("./processed_emails.json")
+        if processed_file.exists():
+            try:
+                import json
+                with open(processed_file) as f:
+                    self._processed_ids = set(json.load(f))
+                logger.info(f"📂 Caricati {len(self._processed_ids)} ID email già processate")
+            except Exception as e:
+                logger.warning(f"⚠️ Errore caricamento processed_ids: {e}")
+
+    def _save_processed_ids(self) -> None:
+        """Save processed email IDs to file."""
+        processed_file = Path("./processed_emails.json")
+        try:
+            import json
+            with open(processed_file, "w") as f:
+                json.dump(list(self._processed_ids), f)
+        except Exception as e:
+            logger.warning(f"⚠️ Errore salvataggio processed_ids: {e}")
+
+    async def initialize(self) -> None:
+        """Initialize all components."""
+        logger.info("🚀 Inizializzazione Jarvis...")
+
+        # Initialize Telegram bot
+        await self.telegram.initialize()
+        logger.info("📡 Telegram: polling attivo")
+
+        # Security scanner ready
+        logger.info("🛡️ Security: scanner attivo")
+
+        # LLM ready
+        logger.info(f"🦙 LLM: {self.settings.ollama_model} pronto")
+
+        # Set Jarvis instance reference in Telegram bot for accessing scan results
+        self.telegram.set_jarvis_instance(self)
+
+        # Set up command handlers now that telegram.application exists
+        self._setup_security_commands()
+        self._setup_voice_commands()
+
+        # Start voice assistant if enabled (default: False for headless/HUD mode)
+        if self._voice_enabled:
+            logger.info("🎤 Avvio Voice Assistant di default...")
+            success = await self._start_voice_assistant()
+            if success:
+                logger.info("✅ Voice Assistant attivo di default!")
+            else:
+                logger.warning("⚠️ Voice Assistant non avviato")
+
+        # Voice assistant ready
+        logger.info("🎤 Voice: wake word hey_jarvis (OpenWakeWord) | Hotkey: F16 (Fn+F4)")
+
+        # Start Home Assistant WebSocket listener for real-time events
+        if self.settings.ha_enabled and self.settings.ha_ws_url and self.settings.ha_token:
+            logger.info("🔌 Avvio Home Assistant WebSocket...")
+            def on_ha_state_change(state):
+                logger.debug(f"🏠 HA state change: {state.entity_id} = {state.state}")
+            def on_ha_event(event_type, data):
+                logger.debug(f"🏠 HA event: {event_type}")
+            start_ha_websocket(on_ha_state_change, on_ha_event)
+            logger.info("✅ Home Assistant WebSocket avviato")
+        else:
+            logger.warning("⚠️ Home Assistant non configurato (HA_ENABLED, HA_WS_URL, HA_TOKEN)")
+
+        # Send startup notification
+        voice_status = "ATTIVO (Hey Jarvis / F16)" if self._voice_enabled else "DISATTIVATO (usa /voice_on per attivare)"
+        ha_status = "CONNESSO" if (self.settings.ha_enabled and self.settings.ha_ws_url and self.settings.ha_token) else "NON CONFIGURATO"
+        await self.telegram.send_message(
+            "🤖 <b>Jarvis avviato!</b>\n\n"
+            f"⏱️ Controllo Gmail ogni {self.settings.poll_interval_seconds // 60} minuti\n"
+            f"🎯 Soglia classificazione: {self.classifier_threshold}\n"
+            f"🦙 LLM: {self.settings.ollama_model}\n\n"
+            f"⚡ Quick Scan: ogni 10 min\n"
+            f"🛡️ Full Scan: ogni 1 ora\n"
+            f"🎤 Voice: {voice_status}\n"
+            f"🏠 Home Assistant: {ha_status}\n\n"
+            "In attesa di comandi...",
+            parse_mode="HTML"
+        )
+
+        logger.success("✅ Jarvis inizializzato")
+
+    async def run_poll_cycle(self) -> int:
+        """Run one polling cycle: fetch -> classify -> alert.
+        Gmail polling is DISABLED - this is a stub that does nothing."""
+        logger.info("🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)")
+        return 0
+
+    async def run(self) -> None:
+        """Main run loop."""
+        self.running = True
+        await self.initialize()
+        await self.telegram.start_polling()
+
+        logger.info(f"▶️ Loop principale avviato (intervallo: {self.settings.poll_interval_seconds}s)")
+
+        # Initial poll
+        await self.run_poll_cycle()
+
+        # Main loop
+        while self.running:
+            try:
+                # Wait for next poll interval
+                for _ in range(self.settings.poll_interval_seconds):
+                    if not self.running:
+                        break
+                    await asyncio.sleep(1)
+
+                if not self.running:
+                    break
+
+                # Run scheduled security scan (non-blocking check)
+                await self._maybe_run_scheduled_security_scan()
+
+                # Run scheduled deal scan (every 5 minutes)
+                if hasattr(self, 'deal_finder') and self.deal_finder:
+                    now = time.time()
+                    if now - self.deal_finder.last_scan_time >= self.deal_finder.scan_interval:
+                        self.deal_finder.last_scan_time = time.time()
+                        # Run deal scan in background
+                        asyncio.create_task(self._run_deal_scan())
+
+                # Run poll cycle
+                await self.run_poll_cycle()
+
+            except asyncio.CancelledError:
+                break
+            except Exception as e:
+                logger.error(f"❌ Errore nel loop principale: {e}")
+                await asyncio.sleep(10)  # Brief pause before retry
+
+        await self.shutdown()
+
+    async def _run_deal_scan(self) -> None:
+        """Run deal scan and auto-send best deals."""
+        try:
+            if hasattr(self, 'deal_finder') and self.deal_finder:
+                sent = await self.deal_finder.auto_send_best_deals()
+                if sent > 0:
+                    logger.info(f"📤 Auto-sent {sent} deals via Telegram")
+        except Exception as e:
+            logger.error(f"Error in deal scan: {e}")
+
+    async def shutdown(self) -> None:
+        """Graceful shutdown."""
+        logger.info("🛑 Arresto Jarvis...")
+        self.running = False
+
+        # Stop Hotkey Listener
+        if hasattr(self, 'hotkey_listener') and self.hotkey_listener:
+            self.hotkey_listener.stop()
+            logger.info("⌨️ Hotkey listener fermato")
+
+        # Stop Voice Assistant
+        if self.voice_assistant:
+            self.voice_assistant.stop()
+            logger.info("🔇 Voice Assistant fermato")
+
+        # Stop Home Assistant WebSocket
+        stop_ha_websocket()
+        logger.info("🔌 Home Assistant WebSocket fermato")
+
+        # Save state
+        self._save_processed_ids()
+
+        # Stop Telegram bot
+        await self.telegram.stop()
+
+        # Send shutdown notification
+        try:
+            await self.telegram.bot.send_message(
+                chat_id=self.settings.telegram_chat_id,
+                text="🛑 <b>Jarvis arrestato</b>\n\nArresto graceful completato.",
+                parse_mode="HTML"
+            )
+        except Exception:
+            pass  # Best effort
+
+        logger.success("✅ Jarvis arrestato correttamente")
+
+
+async def get_system_stats():
+    """Collect CPU and RAM usage percentages."""
+    cpu = psutil.cpu_percent(interval=None)
+    mem = psutil.virtual_memory()
+    ram_used_percent = mem.percent
+    return {"cpu": cpu, "ram": ram_used_percent}
+
+async def websocket_handler(websocket, path=None):
+    """WebSocket handler for HUD connections."""
+    # Add new client to the connected set
+    _hud_clients.add(websocket)
+    logger.debug(f"🔌 Nuovo client HUD connesso. Totale client: {len(_hud_clients)}")
+    try:
+        async for message in websocket:
+            try:
+                data = json.loads(message)
+                msg_type = data.get("type", "unknown")
+
+                if msg_type == "ping":
+                    await websocket.send(json.dumps({"type": "pong"}))
+                elif msg_type == "get_status":
+                    # Send current status to HUD
+                    stats = await get_system_stats()
+                    # Send current status to HUD
+                    jarvis_status = jarvis if 'jarvis' in dir() else None
+                    status = {
+                        "type": "status_update",
+                        "running": jarvis_status.running if jarvis_status else False,
+                        "telegram": "connected" if jarvis_status and jarvis_status.telegram else "disconnected",
+                        "llm": settings.ollama_model,
+                        "voice": "active" if (jarvis_status and jarvis_status.voice_assistant and jarvis_status.voice_assistant.running) else "inactive",
+                        "ha_connected": settings.ha_enabled and bool(settings.ha_ws_url and settings.ha_token),
+                        "cpu": stats["cpu"],
+                        "ram": stats["ram"],
+                    }
+                    await websocket.send(json.dumps(status))
+                elif msg_type == "run_security_quick":
+                    if jarvis and jarvis.security_scanner:
+                        result = await jarvis._run_security_scan(quick=True)
+                        await websocket.send(json.dumps({
+                            "type": "security_result",
+                            "success": True,
+                            "findings": result.get("total_findings", 0)
+                        }))
+                elif msg_type == "run_security_full":
+                    if jarvis and jarvis.security_scanner:
+                        result = await jarvis._run_security_scan(quick=False)
+                        await websocket.send(json.dumps({
+                            "type": "security_result",
+                            "success": True,
+                            "findings": result.get("total_findings", 0)
+                        }))
+                else:
+                    # Add user message to conversation memory
+                    if 'jarvis' in dir() and jarvis.memory:
+                        jarvis.memory.add_message("user", data.get("original", ""))
+
+                    # Build message history from memory for LLM context
+                    recent = []
+                    if 'jarvis' in dir() and jarvis.memory:
+                        recent = jarvis.memory.get_recent_messages(5)
+                    messages = [{"role": msg["role"], "content": msg["content"]} for msg in recent]
+                    # Add current message
+                    messages.append({"role": "user", "content": data.get("original", "")})
+
+                    # Process message through LLM and send response
+                    try:
+                        # Get LLM instance from jarvis (jarvis is module-level, initialized in main())
+                        llm_instance = jarvis.llm if jarvis is not None else None
+                        # LocalLLM.chat() expects messages: List[Dict[str, str]]
+                        if llm_instance:
+                            response = llm_instance.chat(messages=messages)  # sync method, no await
+                            await websocket.send(json.dumps({
+                                "type": "echo",
+                                "original": data,
+                                "response": response.answer if hasattr(response, 'answer') else str(response)
+                            }))
+                        else:
+                            await websocket.send(json.dumps({
+                                "type": "echo",
+                                "original": data,
+                                "response": "❌ LLM non disponibile"
+                            }))
+                    except Exception as e:
+                        logger.error(f"Errore LLM processing: {e}")
+                        await websocket.send(json.dumps({
+                            "type": "echo",
+                            "original": data,
+                            "response": "❌ Errore LLM, riprova"
+                        }))
+            except json.JSONDecodeError:
+                await websocket.send(json.dumps({"type": "error", "message": "Invalid JSON"}))
+    except websockets.exceptions.ConnectionClosed:
+        logger.debug("🔌 HUD WebSocket disconnessione")
+    except Exception as e:
+        logger.debug(f"❌ Errore HUD WebSocket: {e}")
+    finally:
+        # Remove client on disconnect
+        _hud_clients.discard(websocket)
+        logger.debug(f"🔌 Client HUD disconnesso. Totale client remaining: {len(_hud_clients)}")
+
+
+# Global set to track connected HUD WebSocket clients
+_hud_clients = set()
+
+async def broadcast_system_stats():
+    """Periodically send CPU/RAM stats to all connected HUD clients."""
+    while True:
+        try:
+            stats = await get_system_stats()
+            message = json.dumps({
+                "type": "status_update",
+                "cpu": stats["cpu"],
+                "ram": stats["ram"],
+            })
+            # Send to all connected clients
+            if _hud_clients:
+                disconnected = set()
+                for client in _hud_clients:
+                    try:
+                        await client.send(message)
+                    except Exception:
+                        disconnected.add(client)
+                # Remove disconnected clients
+                _hud_clients -= disconnected
+        except Exception as e:
+            logger.debug(f"Errore broadcast stats: {e}")
+        await asyncio.sleep(2)  # Update every 2 seconds
+
+async def main():
+    """Entry point."""
+    # Configure logging
+    logger.remove()
+    logger.add(
+        sys.stderr,
+        level=settings.log_level,
+        format="<green>{time:HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>"
+    )
+    logger.add(
+        settings.log_file,
+        level=settings.log_level,
+        rotation="10 MB",
+        retention="7 days",
+        format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}"
+    )
+
+    # Initialize module-level jarvis instance BEFORE WebSocket server
+    # so HUD clients can immediately access LLM services
+    global jarvis
+    jarvis = Jarvis()
+
+    # Start WebSocket server for HUD connectivity
+    ws_server = await websockets.serve(websocket_handler, "0.0.0.0", 8081, ping_interval=20, ping_timeout=10)
+    logger.success("🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081")
+
+    # Start background task for periodic system stats broadcast to HUD clients
+    broadcast_task = asyncio.create_task(broadcast_system_stats())
+
+    try:
+        # Run jarvis main loop - this blocks until shutdown
+        await jarvis.run()
+    finally:
+        # Clean up background tasks
+        broadcast_task.cancel()
+        try:
+            await broadcast_task
+        except asyncio.CancelledError:
+            pass
+
+
+if __name__ == "__main__":
+    try:
+        asyncio.run(main())
+    except KeyboardInterrupt:
+        print("\n🛑 Interrotto dall'utente")
+    except Exception as e:
+        logger.error(f"❌ Errore fatale: {e}")
+        sys.exit(1)
