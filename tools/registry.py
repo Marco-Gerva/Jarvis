@@ -52,11 +52,16 @@ class ToolRegistry:
             })
         return result
 
-    def execute(self, name: str, arguments: Dict[str, Any]) -> Any:
+    def execute(self, name: str, arguments: Dict[str, Any], approved: bool = False) -> Any:
         """Execute a tool by name with arguments."""
         tool = self._tools.get(name)
         if not tool:
             raise ValueError(f"Tool '{name}' not found")
+
+        if tool.requires_approval and not approved:
+            raise PermissionError(
+                f"Tool '{name}' richiede conferma esplicita prima dell'esecuzione"
+            )
 
         # Handle case where LLM passes empty string instead of empty dict
         if isinstance(arguments, str):

@@ -635,10 +635,16 @@ async def websocket_handler(websocket, path=None):
                             tools = registry.to_openai_format()
 
                             # Call chat with tools for function calling support
-                            response = llm_instance.chat(messages=messages, tools=tools)  # sync method, no await
+                            # Keep looping while the LLM returns tool calls
+                            while True:
+                                response = llm_instance.chat(messages=messages, tools=tools)  # sync method, no await
 
-                            if response.tool_calls:
+                                if not response.tool_calls:
+                                    # LLM returned a final answer, break the loop
+                                    break
+
                                 # Handle tool calls - execute each and get results
+                                # Add assistant message with tool_calls to messages for next LLM call
                                 assistant_msg = {"role": "assistant", "content": "", "tool_calls": []}
                                 for tc in response.tool_calls:
                                     assistant_msg["tool_calls"].append({
@@ -646,7 +652,8 @@ async def websocket_handler(websocket, path=None):
                                         "type": "function",
                                         "function": tc["function"]
                                     })
-                                # Add assistant message with tool calls to memory
+                                messages.append(assistant_msg)
+                                # Also add to memory for persistence
                                 if jarvis and jarvis.memory:
                                     jarvis.memory.add_message("assistant", "", tool_calls=response.tool_calls)
 
@@ -669,13 +676,12 @@ async def websocket_handler(websocket, path=None):
                                         "tool_call_id": tc.get("id", f"call_1")
                                     })
 
-                                # Recursively call chat with tool results to get final answer
-                                response = llm_instance.chat(messages=messages, tools=tools)
-
                             # Send response
-                            # Try answer attribute first (newer llm_local), fall back to str(response)
+                            # Try answer attribute first (newer llm_local), fall back to message.content, then str(response)
                             send_response = getattr(response, 'answer', None)
-                            if send_response is None:
+                            if not send_response and response.message:
+                                send_response = getattr(response.message, 'content', None)
+                            if not send_response:
                                 send_response = str(response)
                             await websocket.send(json.dumps({
                                 "type": "echo",
