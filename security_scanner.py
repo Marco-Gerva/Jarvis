@@ -110,52 +110,67 @@ class SecurityScanner:
                             )
                             break
 
-            # Check for processes running as root that shouldn't
+            # Check for processes running as root that shouldn't - AGGREGATED
+            root_processes = []
             for line in lines:
                 if line.strip().startswith('root') and 'ssh' not in line.lower():
                     parts = line.split(None, 5)
                     if len(parts) >= 6:
                         cmd = parts[5].lower()
-                        # Skip known system processes
                         system_procs = ['launchd', 'kernel', 'kernel_task', 'systemd', 'init', 'kthreadd',
                                        'migration', 'ksoftirqd', 'rcu_', 'watchdog', 'irq/', 'kworker']
                         if not any(sp in cmd for sp in system_procs):
-                            self.add_finding(
-                                severity="MEDIUM",
-                                category="process",
-                                title="Processo root non standard",
-                                description=f"Processo root in esecuzione: {cmd[:100]}",
-                                details={"pid": parts[0], "command": cmd[:200]},
-                                remediation="Verifica se il processo è legittimo per il sistema"
-                            )
+                            root_processes.append({
+                                "pid": parts[0],
+                                "command": parts[5][:200]
+                            })
 
-            # High CPU/memory processes (potential cryptominers)
+            if root_processes:
+                self.add_finding(
+                    severity="MEDIUM",
+                    category="process",
+                    title=f"Processi root non standard: {len(root_processes)} trovati",
+                    description=f"Trovati {len(root_processes)} processi root non di sistema",
+                    details={"processes": root_processes[:20]},  # Limit to first 20
+                    remediation="Verifica se i processi root sono legittimi per il sistema"
+                )
+
+            # High CPU/memory processes (potential cryptominers) - AGGREGATED
+            high_cpu = []
+            high_mem = []
             for line in lines:
                 parts = line.split(None, 5)
                 if len(parts) >= 6:
                     try:
                         cpu_val = float(parts[3])
                         mem_val = float(parts[4])
+                        cmd = parts[5][:50]
                         if cpu_val > 80.0:
-                            self.add_finding(
-                                severity="MEDIUM",
-                                category="process",
-                                title=f"Processo ad alto CPU: {cpu_val}%",
-                                description=f"Processo {parts[5][:50]} consuma {cpu_val}% CPU",
-                                details={"pid": parts[0], "cpu": cpu_val, "mem": mem_val, "command": parts[5][:200]},
-                                remediation="Controlla se è un'attività legittima (build, encoding, mining)"
-                            )
+                            high_cpu.append({"pid": parts[0], "cpu": cpu_val, "command": cmd})
                         if mem_val > 80.0:
-                            self.add_finding(
-                                severity="MEDIUM",
-                                category="process",
-                                title=f"Processo ad alta memoria: {mem_val}%",
-                                description=f"Processo {parts[5][:50]} consuma {mem_val}% RAM",
-                                details={"pid": parts[0], "cpu": cpu_val, "mem": mem_val, "command": parts[5][:200]},
-                                remediation="Possibile memory leak o processo malevolo"
-                            )
+                            high_mem.append({"pid": parts[0], "mem": mem_val, "command": cmd})
                     except ValueError:
                         pass
+
+            if high_cpu:
+                self.add_finding(
+                    severity="MEDIUM",
+                    category="process",
+                    title=f"Processi ad alto CPU: {len(high_cpu)} trovati (>80%)",
+                    description=f"Trovati {len(high_cpu)} processi con CPU > 80%",
+                    details={"processes": high_cpu[:10]},
+                    remediation="Controlla se è un'attività legittima (build, encoding, mining)"
+                )
+
+            if high_mem:
+                self.add_finding(
+                    severity="MEDIUM",
+                    category="process",
+                    title=f"Processi ad alta memoria: {len(high_mem)} trovati (>80%)",
+                    description=f"Trovati {len(high_mem)} processi con RAM > 80%",
+                    details={"processes": high_mem[:10]},
+                    remediation="Possibile memory leak o processo malevolo"
+                )
 
         except subprocess.TimeoutExpired:
             logger.error("Timeout durante scansione processi")
@@ -189,37 +204,42 @@ class SecurityScanner:
             if result.returncode == 0:
                 lines = result.stdout.strip().split('\n')[1:]
                 suspicious_ports = {
-                    4444: "Metasploit default",
-                    5555: "ADB/Backdoor comune",
-                    6666: "IRC/Backdoor",
-                    6667: "IRC",
-                    1234: "Backdoor generico",
-                    31337: "Back Orifice/Elite",
-                    1337: "Backdoor generico",
-                    8080: "Proxy/HTTP alt (verifica)",
-                    8888: "Proxy/HTTP alt (verifica)",
-                    9999: "Backdoor generico",
-                    4433: "Cobalt Strike beacon",
-                    50050: "Cobalt Strike",
-                    80: "HTTP (verifica se intenzionale)",
-                    443: "HTTPS (verifica se intenzionale)",
-                    22: "SSH (verifica se intenzionale)",
-                    3389: "RDP (verifica)",
-                    5900: "VNC (verifica)"
+                    4444: ("Metasploit default", "HIGH"),
+                    5555: ("ADB/Backdoor comune", "HIGH"),
+                    6666: ("IRC/Backdoor", "HIGH"),
+                    6667: ("IRC", "HIGH"),
+                    1234: ("Backdoor generico", "HIGH"),
+                    31337: ("Back Orifice/Elite", "HIGH"),
+                    1337: ("Backdoor generico", "HIGH"),
+                    8080: ("Proxy/HTTP alt (verifica)", "MEDIUM"),
+                    8888: ("Proxy/HTTP alt (verifica)", "MEDIUM"),
+                    9999: ("Backdoor generico", "HIGH"),
+                    4433: ("Cobalt Strike beacon", "HIGH"),
+                    50050: ("Cobalt Strike", "HIGH"),
+                    80: ("HTTP (verifica se intenzionale)", "MEDIUM"),
+                    443: ("HTTPS (verifica se intenzionale)", "MEDIUM"),
+                    22: ("SSH (verifica se intenzionale)", "MEDIUM"),
+                    3389: ("RDP (verifica)", "MEDIUM"),
+                    5900: ("VNC (verifica)", "MEDIUM")
                 }
 
+                found_ports = {}
                 for line in lines:
-                    for port, desc in suspicious_ports.items():
+                    for port, (desc, severity) in suspicious_ports.items():
                         if f":{port} " in line or f":{port}\n" in line:
-                            severity = "HIGH" if port in [4444, 5555, 6666, 1234, 31337, 1337, 9999, 4433, 50050] else "MEDIUM"
-                            self.add_finding(
-                                severity=severity,
-                                category="network",
-                                title=f"Porta sospetta in ascolto: {port}",
-                                description=f"{desc} - Linea: {line[:150]}",
-                                details={"port": port, "line": line.strip()},
-                                remediation=f"Verifica se la porta {port} è intenzionale. Blocca se non autorizzata: sudo lsof -i :{port}"
-                            )
+                            if port not in found_ports:
+                                found_ports[port] = {"desc": desc, "severity": severity, "lines": []}
+                            found_ports[port]["lines"].append(line.strip()[:150])
+
+                for port, info in found_ports.items():
+                    self.add_finding(
+                        severity=info["severity"],
+                        category="network",
+                        title=f"Porta sospetta in ascolto: {port} ({len(info['lines'])} processi)",
+                        description=f"{info['desc']} - {len(info['lines'])} processi in ascolto",
+                        details={"port": port, "process_count": len(info['lines']), "sample_lines": info['lines'][:5]},
+                        remediation=f"Verifica se la porta {port} è intenzionale. Blocca se non autorizzata: sudo lsof -i :{port}"
+                    )
 
             # Established connections to suspicious IPs
             if self.is_macos:
