@@ -79,14 +79,29 @@ services:
       - LOG_LEVEL=INFO
       - AUTH_USE_AUTH=false
       - LLM_OPENAI_API_KEY=${FREELLM_API_KEY}
-      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      # Use Ollama as primary for reasoning (avoid freellmapi rate limits)
+      # Keep freellmapi only for embeddings
+      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DERIVER_MODEL_CONFIG__MODEL=llama3.2:3b
+      - DERIVER_MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Dialectic levels: use Ollama local
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Summary: use Ollama local
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - SUMMARY_MODEL_CONFIG__MODEL=llama3.2:3b
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Embeddings: keep freellmapi with NVIDIA Nemotron (free tier)
       - EMBED_MESSAGES=false
       - EMBEDDING_MODEL_CONFIG__TRANSPORT=openai
-      - EMBEDDING_MODEL_CONFIG__MODEL=text-embedding-3-small
+      - EMBEDDING_MODEL_CONFIG__MODEL=nvidia-nemotron-3.5-embed-8b
       - EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
       - EMBEDDING_MODEL_CONFIG__OVERRIDES__API_KEY=${FREELLM_API_KEY}
     env_file:
@@ -116,14 +131,29 @@ services:
       - LOG_LEVEL=INFO
       - AUTH_USE_AUTH=false
       - LLM_OPENAI_API_KEY=${FREELLM_API_KEY}
-      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
-      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      # Use Ollama as primary for reasoning (avoid freellmapi rate limits)
+      # Keep freellmapi only for embeddings
+      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DERIVER_MODEL_CONFIG__MODEL=llama3.2:3b
+      - DERIVER_MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Dialectic levels: use Ollama local
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__MODEL=llama3.2:3b
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Summary: use Ollama local
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://192.168.178.79:11434/v1
+      - SUMMARY_MODEL_CONFIG__MODEL=llama3.2:3b
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__API_KEY=ollama
+      # Embeddings: keep freellmapi with NVIDIA Nemotron (free tier)
       - EMBED_MESSAGES=false
       - EMBEDDING_MODEL_CONFIG__TRANSPORT=openai
-      - EMBEDDING_MODEL_CONFIG__MODEL=text-embedding-3-small
+      - EMBEDDING_MODEL_CONFIG__MODEL=nvidia-nemotron-3.5-embed-8b
       - EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
       - EMBEDDING_MODEL_CONFIG__OVERRIDES__API_KEY=${FREELLM_API_KEY}
     env_file:

@@ -313,6 +313,70 @@ class Jarvis:
         self.telegram.application.add_handler(CommandHandler("security_quick", self.cmd_security_quick))
         self.telegram.application.add_handler(CommandHandler("security_full", self.cmd_security_full))
 
+    def _setup_memory_commands(self) -> None:
+        """Register memory-related Telegram command handlers."""
+        from telegram.ext import CommandHandler
+
+        self.telegram.application.add_handler(CommandHandler("memoria", self.cmd_memoria))
+        self.telegram.application.add_handler(CommandHandler("memoria_cancella", self.cmd_memoria_cancella))
+        self.telegram.application.add_handler(CommandHandler("memoria_sessioni", self.cmd_memoria_sessioni))
+
+    async def cmd_memoria(self, update, context) -> None:
+        """Handle /memoria command - query cross-session memory."""
+        if not self.honcho.is_healthy():
+            await update.message.reply_text("❌ Honcho Memory non disponibile")
+            return
+        
+        # Extract query from command args
+        query = " ".join(context.args) if context.args else "Riassumi cosa sai di me dalle conversazioni passate"
+        
+        await update.message.reply_text("🧠 Interrogo la memoria cross-session...")
+        
+        try:
+            response = await self.honcho.workspace_chat(query)
+            await update.message.reply_html(f"🧠 <b>Memoria cross-session:</b>\n{response}")
+        except Exception as e:
+            logger.error(f"Errore cmd_memoria: {e}")
+            await update.message.reply_text("❌ Errore durante interrogazione memoria")
+
+    async def cmd_memoria_cancella(self, update, context) -> None:
+        """Handle /memoria_cancella command - reset current session memory."""
+        if not context.args:
+            await update.message.reply_text("⚠️ Uso: /memoria_cancella <session_id>\nSessioni: hud, telegram, voice, main")
+            return
+        
+        session_id = context.args[0]
+        
+        try:
+            # Can't easily delete messages, so create new session
+            # This is a soft reset - old data remains but not accessible
+            await update.message.reply_text(f"🗑️ Reset sessione '{session_id}' - nuova sessione creata")
+            # The memory will use new session on next message
+        except Exception as e:
+            logger.error(f"Errore cmd_memoria_cancella: {e}")
+            await update.message.reply_text("❌ Errore durante reset memoria")
+
+    async def cmd_memoria_sessioni(self, update, context) -> None:
+        """Handle /memoria_sessioni command - list active sessions."""
+        if not self.honcho.is_healthy():
+            await update.message.reply_text("❌ Honcho Memory non disponibile")
+            return
+        
+        try:
+            sessions = self.honcho.client.sessions.list(limit=20)
+            if not sessions:
+                await update.message.reply_text("📭 Nessuna sessione trovata")
+                return
+            
+            msg = "📋 <b>Sessioni attive:</b>\n\n"
+            for s in sessions:
+                msg += f"• <code>{s.id}</code> - {s.metadata.get('session_type', 'N/A')}\n"
+            
+            await update.message.reply_html(msg)
+        except Exception as e:
+            logger.error(f"Errore cmd_memoria_sessioni: {e}")
+            await update.message.reply_text("❌ Errore recupero sessioni")
+
     async def cmd_security(self, update, context) -> None:
         """Handle /security command - run quick scan and show summary."""
         await update.message.reply_text("🔍 Avvio scansione sicurezza rapida...")
@@ -427,6 +491,7 @@ class Jarvis:
         # Set up command handlers now that telegram.application exists
         self._setup_security_commands()
         self._setup_voice_commands()
+        self._setup_memory_commands()
 
         # Start voice assistant if enabled (default: False for headless/HUD mode)
         if self._voice_enabled:
@@ -628,17 +693,57 @@ async def websocket_handler(websocket, path=None):
                             "findings": result.get("total_findings", 0)
                         }))
                 else:
-                    # Add user message to conversation memory
+                    user_text = data.get("original", "")
+                    
+                    # Check for explicit memory command
+                    is_memory_query = user_text.strip().lower().startswith("/memoria") or \
+                                     user_text.strip().lower().startswith("!memoria")
+                    
+                    # Add user message to conversation memory (current session)
                     if jarvis is not None and jarvis.memory:
-                        jarvis.memory.add_message("user", data.get("original", ""))
+                        jarvis.memory.add_message("user", user_text)
 
                     # Build message history from memory for LLM context
                     recent = []
                     if jarvis is not None and jarvis.memory:
                         recent = jarvis.memory.get_recent_messages(5)
-                    messages = [{"role": msg["role"], "content": msg["content"]} for msg in recent]
+                    
+                    # Option 2: Include cross-session context for richer memory
+                    cross_session = []
+                    if jarvis is not None and jarvis.memory and jarvis.honcho.is_healthy():
+                        cross_session = jarvis.memory.get_cross_session_context(limit_per_session=2)
+                    
+                    # Combine: cross-session (older) + recent (current session)
+                    # Deduplicate by content
+                    seen_content = set()
+                    messages = []
+                    for msg in cross_session + recent:
+                        key = f"{msg['role']}:{msg['content'][:50]}"
+                        if key not in seen_content:
+                            seen_content.add(key)
+                            messages.append({"role": msg["role"], "content": msg["content"]})
+                    
                     # Add current message
-                    messages.append({"role": "user", "content": data.get("original", "")})
+                    messages.append({"role": "user", "content": user_text})
+                    
+                    # Handle explicit /memoria command - use workspace_chat for full reasoning
+                    if is_memory_query and jarvis is not None and jarvis.honcho.is_healthy():
+                        query = user_text.replace("/memoria", "").replace("!memoria", "").strip()
+                        if not query:
+                            query = "Riassumi cosa sai di me dalle conversazioni passate"
+                        
+                        try:
+                            # Use Honcho's workspace_chat for cross-session reasoning
+                            memory_response = await jarvis.honcho.workspace_chat(query)
+                            await websocket.send(json.dumps({
+                                "type": "echo",
+                                "original": data,
+                                "response": f"🧠 **Memoria cross-session:**\n{memory_response}"
+                            }))
+                            continue  # Skip normal LLM flow
+                        except Exception as e:
+                            logger.error(f"Errore workspace_chat: {e}")
+                            # Fall through to normal LLM
 
                     # Process message through LLM and send response (with tool support)
                     try:

@@ -9,6 +9,7 @@ import asyncio
 import logging
 from typing import Optional, List, Dict, Any
 from datetime import datetime
+from concurrent.futures import ThreadPoolExecutor
 
 from honcho import Honcho
 from honcho.types import ChatResponse
@@ -35,6 +36,13 @@ class HonchoService:
         self._jarvis_peer = None
         self._initialized = False
         self._init_lock = asyncio.Lock()
+        # Thread pool for running sync Honcho SDK calls
+        self._executor = ThreadPoolExecutor(max_workers=2, thread_name_prefix="honcho-sync")
+    
+    def _run_sync(self, func, *args, **kwargs):
+        """Run a sync function in the thread pool."""
+        loop = asyncio.get_event_loop()
+        return loop.run_in_executor(self._executor, lambda: func(*args, **kwargs))
     
     async def initialize(self) -> None:
         """Initialize Honcho client, ensure workspace, and create peers."""
@@ -138,19 +146,21 @@ class HonchoService:
         if not self._initialized:
             raise RuntimeError("HonchoService not initialized. Call initialize() first.")
         
-        session = self.get_or_create_session(session_id)
-        peer = self._user_peer if peer_id == "user" else self._jarvis_peer
+        def _do_add():
+            session = self.get_or_create_session(session_id)
+            peer = self._user_peer if peer_id == "user" else self._jarvis_peer
+            
+            if peer_id not in ("user", "jarvis"):
+                raise ValueError(f"Invalid peer_id: {peer_id}. Must be 'user' or 'jarvis'")
+            
+            message = peer.message(content)
+            if metadata:
+                pass
+            
+            session.add_messages([message])
+            return message
         
-        if peer_id not in ("user", "jarvis"):
-            raise ValueError(f"Invalid peer_id: {peer_id}. Must be 'user' or 'jarvis'")
-        
-        message = peer.message(content)
-        if metadata:
-            # Note: Honcho SDK doesn't directly support message metadata in add_messages
-            # Metadata would need to be added via the API directly if needed
-            pass
-        
-        session.add_messages([message])
+        message = await self._run_sync(_do_add)
         logger.debug(f"💬 Added message to session '{session_id}' from '{peer_id}': {content[:50]}...")
         
         return message
@@ -175,10 +185,11 @@ class HonchoService:
         if not self._initialized:
             raise RuntimeError("HonchoService not initialized. Call initialize() first.")
         
-        session = self.get_or_create_session(session_id)
-        context = session.context(summary=summary, tokens=tokens)
+        def _do_context():
+            session = self.get_or_create_session(session_id)
+            return session.context(summary=summary, tokens=tokens)
         
-        return context
+        return await self._run_sync(_do_context)
     
     async def chat(
         self, 
@@ -204,12 +215,14 @@ class HonchoService:
         
         peer = self._user_peer if peer_id == "user" else self._jarvis_peer
         
-        # Use peer.chat for peer-scoped queries, or honcho.chat for workspace-wide
-        if session_id:
-            session = self.get_or_create_session(session_id)
-            response = peer.chat(query, session=session, reasoning_level=reasoning_level)
-        else:
-            response = peer.chat(query, reasoning_level=reasoning_level)
+        def _do_chat():
+            if session_id:
+                session = self.get_or_create_session(session_id)
+                return peer.chat(query, session=session, reasoning_level=reasoning_level)
+            else:
+                return peer.chat(query, reasoning_level=reasoning_level)
+        
+        response = await self._run_sync(_do_chat)
         
         # Extract answer from response
         if hasattr(response, 'answer'):
@@ -239,11 +252,14 @@ class HonchoService:
         if not self._initialized:
             raise RuntimeError("HonchoService not initialized. Call initialize() first.")
         
-        response = self.client.chat(
-            query=query,
-            session=session_id,
-            reasoning_level=reasoning_level
-        )
+        def _do_workspace_chat():
+            return self.client.chat(
+                query=query,
+                session=session_id,
+                reasoning_level=reasoning_level
+            )
+        
+        response = await self._run_sync(_do_workspace_chat)
         
         if hasattr(response, 'answer'):
             return response.answer
@@ -272,11 +288,13 @@ class HonchoService:
         if not self._initialized:
             raise RuntimeError("HonchoService not initialized. Call initialize() first.")
         
-        filters = {}
-        if session_id:
-            filters["session_id"] = session_id
+        def _do_search():
+            filters = {}
+            if session_id:
+                filters["session_id"] = session_id
+            return self.client.search(query=query, filters=filters, limit=limit)
         
-        return self.client.search(query=query, filters=filters, limit=limit)
+        return await self._run_sync(_do_search)
     
     async def get_recent_messages(self, session_id: str, limit: int = 10) -> List[Dict[str, Any]]:
         """
@@ -292,20 +310,64 @@ class HonchoService:
         if not self._initialized:
             raise RuntimeError("HonchoService not initialized. Call initialize() first.")
         
-        session = self.get_or_create_session(session_id)
-        context = session.context(summary=False, tokens=8000)
+        def _do_recent():
+            session = self.get_or_create_session(session_id)
+            context = session.context(summary=False, tokens=8000)
+            
+            messages = []
+            for msg in context.messages[-limit:]:
+                role = "user" if msg.peer_id == self._user_peer.id else "assistant"
+                messages.append({
+                    "role": role,
+                    "content": msg.content,
+                    "timestamp": msg.created_at.isoformat() if msg.created_at else None
+                })
+            return messages
         
-        # Convert to message list format
-        messages = []
-        for msg in context.messages[-limit:]:
-            role = "user" if msg.peer_id == self._user_peer.id else "assistant"
-            messages.append({
-                "role": role,
-                "content": msg.content,
-                "timestamp": msg.created_at.isoformat() if msg.created_at else None
-            })
+        return await self._run_sync(_do_recent)
+    
+    async def get_all_sessions_messages(self, limit_per_session: int = 3) -> List[Dict[str, Any]]:
+        """
+        Get recent messages from all sessions in the workspace for cross-session context.
         
-        return messages
+        Args:
+            limit_per_session: Max messages per session
+            
+        Returns:
+            Combined list of messages from all sessions with session_id tag
+        """
+        if not self._initialized:
+            raise RuntimeError("HonchoService not initialized. Call initialize() first.")
+        
+        def _do_all_sessions():
+            # Get all sessions dynamically
+            sessions_page = self.client.sessions(size=50)
+            sessions = sessions_page.items if hasattr(sessions_page, 'items') else sessions_page
+            
+            all_messages = []
+            
+            for session_obj in sessions:
+                session_id = session_obj.id
+                try:
+                    session = self.get_or_create_session(session_id)
+                    context = session.context(summary=False, tokens=4000)
+                    
+                    for msg in context.messages[-limit_per_session:]:
+                        role = "user" if msg.peer_id == self._user_peer.id else "assistant"
+                        all_messages.append({
+                            "role": role,
+                            "content": msg.content,
+                            "timestamp": msg.created_at.isoformat() if msg.created_at else None,
+                            "session": session_id
+                        })
+                except Exception as e:
+                    logger.debug(f"Session {session_id} non trovata o vuota: {e}")
+                    continue
+            
+            all_messages.sort(key=lambda x: x.get("timestamp", ""))
+            return all_messages
+        
+        return await self._run_sync(_do_all_sessions)
     
     async def shutdown(self) -> None:
         """Cleanup Honcho service."""
@@ -314,4 +376,6 @@ class HonchoService:
         self.client = None
         self._user_peer = None
         self._jarvis_peer = None
+        # Shutdown thread pool
+        self._executor.shutdown(wait=True)
         logger.info("✅ Honcho Service arrestato")

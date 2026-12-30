@@ -135,6 +135,28 @@ class HonchoMemory:
             logger.error(f"❌ Errore recupero contesto Honcho: {e}")
             return None
     
+    def get_cross_session_context(self, limit_per_session: int = 3) -> List[Dict[str, Any]]:
+        """
+        Get recent messages from all sessions for cross-session context.
+        
+        Args:
+            limit_per_session: Max messages per session
+            
+        Returns:
+            Combined list of messages from all sessions
+        """
+        if not self.honcho.is_healthy():
+            return []
+        
+        try:
+            messages = self._run_async(
+                self.honcho.get_all_sessions_messages(limit_per_session)
+            )
+            return messages
+        except Exception as e:
+            logger.error(f"❌ Errore recupero contesto cross-session: {e}")
+            return []
+    
     def get_session_id(self) -> str:
         """Get current session ID."""
         return self.session_id

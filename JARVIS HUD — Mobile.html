@@ -166,9 +166,9 @@ function sendMessage(){
   if(!text) return;
   addLine('Tu', text);
   chatInput.value = '';
-  // Send to backend via WebSocket
+  // Send to backend via WebSocket (use "echo" type like desktop)
   if (window.hudWsSend) {
-    window.hudWsSend(JSON.stringify({ type: "chat", original: text }));
+    window.hudWsSend({ type: "echo", original: text });
   } else {
     setTimeout(()=>addLine('JARVIS','Ho ricevuto il tuo messaggio, Marco.'), 500);
   }
@@ -193,6 +193,97 @@ micBtn.addEventListener('click', ()=>{
     chatInput.placeholder = 'In ascolto...';
   } else {
     chatInput.placeholder = 'Scrivi un messaggio...';
+  }
+});
+
+/* ---------- WebSocket Bridge to JARVIS Backend ---------- */
+let hudWs = null;
+let hudWsRetryCount = 0;
+const maxRetries = 5;
+
+function hudWsConnect() {
+  const hostname = location.hostname;
+  const wsPath = `ws://${hostname}:8081`;
+  hudWs = new WebSocket(wsPath);
+
+  hudWs.onopen = function() {
+    hudWsRetryCount = 0;
+    console.log("✅ Connesso al backend JARVIS via WebSocket");
+    if (hudWs.readyState === WebSocket.OPEN) {
+      hudWs.send(JSON.stringify({ type: "get_status" }));
+    }
+  };
+
+  hudWs.onmessage = function(event) {
+    const data = JSON.parse(event.data);
+    handleHudMessage(data);
+  };
+
+  hudWs.onclose = function() {
+    console.warn("⚠️ Disconnessione WebSocket dal backend JARVIS");
+    reconnectHudWs();
+  };
+
+  hudWs.onerror = function(error) {
+    console.error("❌ Errore WebSocket dal backend JARVIS", error);
+  };
+}
+
+function handleHudMessage(data) {
+  const type = data.type;
+
+  switch (type) {
+    case "status_update":
+      if (data.voice !== undefined) {
+        const wakeBtn = document.getElementById('btn-wake-word');
+        if (wakeBtn) {
+          wakeBtn.textContent = data.voice === 'active' ? 'WAKE WORD: ON' : 'WAKE WORD: OFF';
+          wakeBtn.classList.toggle('active', data.voice === 'active');
+        }
+      }
+      break;
+
+    case "echo":
+      if (data.response) {
+        addLine('JARVIS', data.response);
+      }
+      break;
+
+    case "pong":
+      console.log("📡 Pong ricevuto dal backend");
+      break;
+  }
+}
+
+function reconnectHudWs() {
+  hudWsRetryCount++;
+  if (hudWsRetryCount >= maxRetries) {
+    console.error("❌ Massimo numero di riconnessioni raggiunto per WebSocket al backend JARVIS");
+    return;
+  }
+  const delay = Math.min(1000 * 2 ** hudWsRetryCount, 30000);
+  console.log(`🔄 Tentativo di riconnessione WebSocket tra ${delay}ms (tentativo ${hudWsRetryCount}/${maxRetries})`);
+  setTimeout(() => {
+    hudWsConnect();
+  }, delay);
+}
+
+function hudWsSend(message) {
+  if (hudWs && hudWs.readyState === WebSocket.OPEN) {
+    hudWs.send(JSON.stringify(message));
+    return true;
+  }
+  console.warn("⚠️ WebSocket non aperto, impossibile inviare messaggio");
+  return false;
+}
+
+// Make hudWsSend available globally
+window.hudWsSend = hudWsSend;
+
+// Auto-connect on page load
+document.addEventListener('DOMContentLoaded', function() {
+  if (typeof WebSocket !== 'undefined' && !hudWs) {
+    hudWsConnect();
   }
 });
 
