@@ -20,6 +20,9 @@ loguru==0.7.2
 pydantic==2.9.2
 pydantic-settings==2.5.2
 
+# Honcho Memory Infrastructure
+honcho-ai==0.1.0
+
 # Testing
 pytest==8.3.3
 pytest-mock==3.14.0

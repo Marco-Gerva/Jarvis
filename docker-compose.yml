@@ -1,0 +1,165 @@
+# Jarvis + Honcho Local Stack
+#
+# Usage:
+#   cp .env.example .env  # edit with your credentials
+#   docker compose up -d --build
+#
+# Services:
+#   - postgres: PostgreSQL with pgvector (port 5432)
+#   - redis: Redis for caching (port 6379)
+#   - honcho-api: Honcho FastAPI server (port 8000)
+#   - honcho-deriver: Background worker for memory reasoning
+#   - honcho-mcp: MCP server for agent integrations (port 3000)
+#   - jarvis: Jarvis application (uses host network for Ollama/freellmapi)
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg15
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    command: ["postgres", "-c", "max_connections=200"]
+    environment:
+      - POSTGRES_DB=postgres
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_HOST_AUTH_METHOD=trust
+      - PGDATA=/var/lib/postgresql/data/pgdata
+    volumes:
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql
+      - pgdata:/var/lib/postgresql/data/
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:8.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  honcho-api:
+    build:
+      context: /srv/dati/honcho
+      dockerfile: Dockerfile
+    entrypoint: ["sh", "docker/entrypoint.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    network_mode: host
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "/app/.venv/bin/python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2).read()",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    volumes:
+      - lancedb-data:/app/lancedb_data
+    environment:
+      - DB_CONNECTION_URI=postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      - CACHE_URL=redis://localhost:6379/0?suppress=true
+      - CACHE_ENABLED=true
+      - LOG_LEVEL=INFO
+      - AUTH_USE_AUTH=false
+      - LLM_OPENAI_API_KEY=${FREELLM_API_KEY}
+      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - EMBED_MESSAGES=false
+      - EMBEDDING_MODEL_CONFIG__TRANSPORT=openai
+      - EMBEDDING_MODEL_CONFIG__MODEL=text-embedding-3-small
+      - EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - EMBEDDING_MODEL_CONFIG__OVERRIDES__API_KEY=${FREELLM_API_KEY}
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
+  honcho-deriver:
+    build:
+      context: /srv/dati/honcho
+      dockerfile: Dockerfile
+    entrypoint: ["/app/.venv/bin/python", "-m", "src.deriver"]
+    depends_on:
+      honcho-api:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    network_mode: host
+    volumes:
+      - lancedb-data:/app/lancedb_data
+    environment:
+      - DB_CONNECTION_URI=postgresql+psycopg://postgres:postgres@localhost:5432/postgres
+      - CACHE_URL=redis://localhost:6379/0?suppress=true
+      - CACHE_ENABLED=true
+      - LOG_LEVEL=INFO
+      - AUTH_USE_AUTH=false
+      - LLM_OPENAI_API_KEY=${FREELLM_API_KEY}
+      - DERIVER_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__low__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__medium__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - DIALECTIC_LEVELS__high__MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - SUMMARY_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - EMBED_MESSAGES=false
+      - EMBEDDING_MODEL_CONFIG__TRANSPORT=openai
+      - EMBEDDING_MODEL_CONFIG__MODEL=text-embedding-3-small
+      - EMBEDDING_MODEL_CONFIG__OVERRIDES__BASE_URL=http://localhost:3001/v1
+      - EMBEDDING_MODEL_CONFIG__OVERRIDES__API_KEY=${FREELLM_API_KEY}
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
+  honcho-mcp:
+    build:
+      context: /srv/dati/honcho/mcp
+      dockerfile: Dockerfile
+    depends_on:
+      honcho-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3000:3000"
+    environment:
+      - HONCHO_API_URL=http://honcho-api:8000
+    env_file:
+      - path: .env
+        required: false
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "bun",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redis-data:
+  lancedb-data:

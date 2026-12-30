@@ -21,7 +21,8 @@ from config import get_settings, settings
 from telegram_bot import TelegramBot
 # from classifier import filter_collaboration_emails, ClassificationResult
 from llm_local import LocalLLM, create_qa_handler
-from conversation_memory import ConversationMemory
+from honcho_service import HonchoService
+from honcho_memory import HonchoMemory
 from security_scanner import SecurityScanner
 from voice_assistant import VoiceAssistant, VoiceConfig, HotkeyListener
 from ha_websocket import start_ha_websocket, stop_ha_websocket
@@ -56,8 +57,10 @@ class Jarvis:
         self.security_scanner = SecurityScanner()
         self._last_security_scan = 0
 
-        # Conversation memory for persisting context between HUD messages
-        self.memory = ConversationMemory()
+        # Honcho Memory Infrastructure
+        self.honcho = HonchoService(self.settings)
+        # Conversation memory for persisting context between HUD messages (Honcho-backed)
+        self.memory = HonchoMemory(self.honcho, session_id="hud")
         self._security_scan_interval = 86400  # 24 hours in seconds
 
         # Scheduled security scans
@@ -400,6 +403,14 @@ class Jarvis:
         """Initialize all components."""
         logger.info("🚀 Inizializzazione Jarvis...")
 
+        # Initialize Honcho Memory Service
+        logger.info("🧠 Inizializzazione Honcho Memory...")
+        await self.honcho.initialize()
+        if self.honcho.is_healthy():
+            logger.success("✅ Honcho Memory: connesso e pronto")
+        else:
+            logger.warning("⚠️ Honcho Memory: non disponibile (funzionamento in modalità limitata)")
+
         # Initialize Telegram bot
         await self.telegram.initialize()
         logger.info("📡 Telegram: polling attivo")
@@ -444,11 +455,13 @@ class Jarvis:
         # Send startup notification
         voice_status = "ATTIVO (Hey Jarvis / F16)" if self._voice_enabled else "DISATTIVATO (usa /voice_on per attivare)"
         ha_status = "CONNESSO" if (self.settings.ha_enabled and self.settings.ha_ws_url and self.settings.ha_token) else "NON CONFIGURATO"
+        honcho_status = "ATTIVO" if self.honcho.is_healthy() else "NON DISPONIBILE"
         await self.telegram.send_message(
             "🤖 <b>Jarvis avviato!</b>\n\n"
             f"⏱️ Controllo Gmail ogni {self.settings.poll_interval_seconds // 60} minuti\n"
             f"🎯 Soglia classificazione: {self.classifier_threshold}\n"
-            f"🦙 LLM: {self.settings.ollama_model}\n\n"
+            f"🦙 LLM: {self.settings.ollama_model}\n"
+            f"🧠 Honcho Memory: {honcho_status}\n\n"
             f"⚡ Quick Scan: ogni 10 min\n"
             f"🛡️ Full Scan: ogni 1 ora\n"
             f"🎤 Voice: {voice_status}\n"
@@ -538,6 +551,10 @@ class Jarvis:
         # Stop Home Assistant WebSocket
         stop_ha_websocket()
         logger.info("🔌 Home Assistant WebSocket fermato")
+
+        # Shutdown Honcho Memory Service
+        await self.honcho.shutdown()
+        logger.info("🧠 Honcho Memory fermato")
 
         # Save state
         self._save_processed_ids()

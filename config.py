@@ -51,6 +51,11 @@ class Settings(BaseSettings):
     elevenlabs_voice_id: str = ""
     elevenlabs_model_id: str = "eleven_flash_v2"
 
+    # Honcho Memory Infrastructure
+    honcho_base_url: str = "http://localhost:8000"
+    honcho_workspace_id: str = "jarvis"
+    honcho_api_key: str = ""
+
 
 # Singleton instance
 settings = Settings()
