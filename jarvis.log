@@ -48870,3 +48870,518 @@ Al momento la **luce cucina**...
 2026-12-30 20:46:56 | INFO     | __main__:_maybe_run_scheduled_security_scan:428 - ✅ Quick scan completato: 180 findings
 2026-12-30 20:46:56 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
 2026-12-30 20:46:56 | ERROR    | __main__:_run_deal_scan:599 - Error in deal scan: name 'find_telegram_windows' is not defined
+2026-12-30 20:51:57 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 20:51:57 | ERROR    | __main__:_run_deal_scan:599 - Error in deal scan: name 'find_telegram_windows' is not defined
+2026-12-30 20:55:02 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 20:55:02 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 20:55:02 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 20:55:02 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 20:55:02 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 20:55:02 | SUCCESS  | __main__:main:889 - 🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081
+2026-12-30 20:55:02 | INFO     | __main__:initialize:468 - 🚀 Inizializzazione Jarvis...
+2026-12-30 20:55:02 | INFO     | __main__:initialize:471 - 🧠 Inizializzazione Honcho Memory...
+2026-12-30 20:55:02 | SUCCESS  | __main__:initialize:474 - ✅ Honcho Memory: connesso e pronto
+2026-12-30 20:55:02 | SUCCESS  | telegram_bot:initialize:68 - ✅ Telegram Bot inizializzato
+2026-12-30 20:55:02 | INFO     | __main__:initialize:480 - 📡 Telegram: polling attivo
+2026-12-30 20:55:02 | INFO     | __main__:initialize:483 - 🛡️ Security: scanner attivo
+2026-12-30 20:55:02 | INFO     | __main__:initialize:486 - 🦙 LLM: llama3.2:3b pronto
+2026-12-30 20:55:02 | INFO     | __main__:initialize:498 - 🎤 Avvio Voice Assistant di default...
+2026-12-30 20:55:02 | INFO     | voice_assistant:__init__:163 - 🎤 Voice Assistant inizializzato
+2026-12-30 20:55:02 | WARNING  | voice_assistant:initialize:182 - ⚠️ Whisper non disponibile - STT disabilitato
+2026-12-30 20:55:02 | SUCCESS  | voice_assistant:initialize:189 - ✅ TTS con voce clonata inizializzato
+2026-12-30 20:55:02 | WARNING  | voice_assistant:initialize:269 - ⚠️ Nessun motore wake word disponibile
+2026-12-30 20:55:02 | ERROR    | voice_assistant:initialize:273 - ❌ sounddevice non disponibile - input audio non funzionerà
+2026-12-30 20:55:02 | ERROR    | voice_assistant:start:1015 - ❌ Inizializzazione fallita
+2026-12-30 20:55:02 | WARNING  | __main__:initialize:503 - ⚠️ Voice Assistant non avviato
+2026-12-30 20:55:02 | INFO     | __main__:initialize:506 - 🎤 Voice: wake word hey_jarvis (OpenWakeWord) | Hotkey: F16 (Fn+F4)
+2026-12-30 20:55:02 | INFO     | __main__:initialize:510 - 🔌 Avvio Home Assistant WebSocket...
+2026-12-30 20:55:02 | INFO     | ha_websocket:_connect_and_listen:114 - 🔌 Connessione a HA WebSocket: ws://192.168.178.189:8123/api/websocket
+2026-12-30 20:55:02 | SUCCESS  | ha_websocket:_connect_and_listen:141 - ✅ HA WebSocket autenticato
+2026-12-30 20:55:02 | INFO     | ha_websocket:_subscribe_events:176 - 📡 Iscritto a eventi state_changed
+2026-12-30 20:55:02 | INFO     | ha_websocket:_subscribe_events:193 - 📡 Iscritto a eventi call_service
+2026-12-30 20:55:02 | SUCCESS  | ha_websocket:start:78 - ✅ HA WebSocket connesso e autenticato
+2026-12-30 20:55:02 | INFO     | __main__:initialize:516 - ✅ Home Assistant WebSocket avviato
+2026-12-30 20:55:03 | SUCCESS  | __main__:initialize:538 - ✅ Jarvis inizializzato
+2026-12-30 20:55:03 | INFO     | telegram_bot:start_polling:75 - 🤖 Avvio polling Telegram...
+2026-12-30 20:55:03 | SUCCESS  | telegram_bot:start_polling:82 - ✅ Polling attivo - Bot in ascolto
+2026-12-30 20:55:03 | INFO     | __main__:run:552 - ▶️ Loop principale avviato (intervallo: 300s)
+2026-12-30 20:55:03 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 20:55:11 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['run_shell_command']
+2026-12-30 20:55:12 | SUCCESS  | llm_local:chat:266 - ✅ Risposta chat (2900 token): Per elencare i file in `/mnt` ho bisogno della tua conferma per eseguire il coma...
+2026-12-30 20:55:18 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 20:56:13 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 20:56:13 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 20:56:13 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 20:56:13 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 20:56:13 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 20:56:13 | ERROR    | __main__:<module>:912 - ❌ Errore fatale: [Errno 98] error while attempting to bind on address ('0.0.0.0', 8081): [errno 98] address already in use
+2026-12-30 20:57:09 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 20:57:09 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 20:57:09 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 20:57:09 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 20:57:09 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 20:57:09 | SUCCESS  | __main__:main:889 - 🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081
+2026-12-30 20:57:09 | INFO     | __main__:initialize:468 - 🚀 Inizializzazione Jarvis...
+2026-12-30 20:57:09 | INFO     | __main__:initialize:471 - 🧠 Inizializzazione Honcho Memory...
+2026-12-30 20:57:09 | SUCCESS  | __main__:initialize:474 - ✅ Honcho Memory: connesso e pronto
+2026-12-30 20:57:09 | SUCCESS  | telegram_bot:initialize:68 - ✅ Telegram Bot inizializzato
+2026-12-30 20:57:09 | INFO     | __main__:initialize:480 - 📡 Telegram: polling attivo
+2026-12-30 20:57:09 | INFO     | __main__:initialize:483 - 🛡️ Security: scanner attivo
+2026-12-30 20:57:09 | INFO     | __main__:initialize:486 - 🦙 LLM: llama3.2:3b pronto
+2026-12-30 20:57:09 | INFO     | __main__:initialize:498 - 🎤 Avvio Voice Assistant di default...
+2026-12-30 20:57:09 | INFO     | voice_assistant:__init__:163 - 🎤 Voice Assistant inizializzato
+2026-12-30 20:57:09 | WARNING  | voice_assistant:initialize:182 - ⚠️ Whisper non disponibile - STT disabilitato
+2026-12-30 20:57:09 | SUCCESS  | voice_assistant:initialize:189 - ✅ TTS con voce clonata inizializzato
+2026-12-30 20:57:09 | WARNING  | voice_assistant:initialize:269 - ⚠️ Nessun motore wake word disponibile
+2026-12-30 20:57:09 | ERROR    | voice_assistant:initialize:273 - ❌ sounddevice non disponibile - input audio non funzionerà
+2026-12-30 20:57:09 | ERROR    | voice_assistant:start:1015 - ❌ Inizializzazione fallita
+2026-12-30 20:57:09 | WARNING  | __main__:initialize:503 - ⚠️ Voice Assistant non avviato
+2026-12-30 20:57:09 | INFO     | __main__:initialize:506 - 🎤 Voice: wake word hey_jarvis (OpenWakeWord) | Hotkey: F16 (Fn+F4)
+2026-12-30 20:57:09 | INFO     | __main__:initialize:510 - 🔌 Avvio Home Assistant WebSocket...
+2026-12-30 20:57:09 | INFO     | ha_websocket:_connect_and_listen:114 - 🔌 Connessione a HA WebSocket: ws://192.168.178.189:8123/api/websocket
+2026-12-30 20:57:09 | SUCCESS  | ha_websocket:_connect_and_listen:141 - ✅ HA WebSocket autenticato
+2026-12-30 20:57:09 | INFO     | ha_websocket:_subscribe_events:176 - 📡 Iscritto a eventi state_changed
+2026-12-30 20:57:09 | INFO     | ha_websocket:_subscribe_events:193 - 📡 Iscritto a eventi call_service
+2026-12-30 20:57:09 | SUCCESS  | ha_websocket:start:78 - ✅ HA WebSocket connesso e autenticato
+2026-12-30 20:57:09 | INFO     | __main__:initialize:516 - ✅ Home Assistant WebSocket avviato
+2026-12-30 20:57:10 | SUCCESS  | __main__:initialize:538 - ✅ Jarvis inizializzato
+2026-12-30 20:57:10 | INFO     | telegram_bot:start_polling:75 - 🤖 Avvio polling Telegram...
+2026-12-30 20:57:10 | SUCCESS  | telegram_bot:start_polling:82 - ✅ Polling attivo - Bot in ascolto
+2026-12-30 20:57:10 | INFO     | __main__:run:552 - ▶️ Loop principale avviato (intervallo: 300s)
+2026-12-30 20:57:10 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 20:57:18 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:06:16 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 21:06:16 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 21:06:16 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 21:06:16 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 21:06:16 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 21:06:16 | ERROR    | __main__:<module>:912 - ❌ Errore fatale: [Errno 98] error while attempting to bind on address ('0.0.0.0', 8081): [errno 98] address already in use
+2026-12-30 21:08:09 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 21:08:09 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 21:08:09 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 21:08:09 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 21:08:09 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 21:08:09 | SUCCESS  | __main__:main:889 - 🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081
+2026-12-30 21:08:09 | INFO     | __main__:initialize:468 - 🚀 Inizializzazione Jarvis...
+2026-12-30 21:08:09 | INFO     | __main__:initialize:471 - 🧠 Inizializzazione Honcho Memory...
+2026-12-30 21:08:09 | SUCCESS  | __main__:initialize:474 - ✅ Honcho Memory: connesso e pronto
+2026-12-30 21:08:09 | SUCCESS  | telegram_bot:initialize:68 - ✅ Telegram Bot inizializzato
+2026-12-30 21:08:09 | INFO     | __main__:initialize:480 - 📡 Telegram: polling attivo
+2026-12-30 21:08:09 | INFO     | __main__:initialize:483 - 🛡️ Security: scanner attivo
+2026-12-30 21:08:09 | INFO     | __main__:initialize:486 - 🦙 LLM: llama3.2:3b pronto
+2026-12-30 21:08:09 | INFO     | __main__:initialize:498 - 🎤 Avvio Voice Assistant di default...
+2026-12-30 21:08:09 | INFO     | voice_assistant:__init__:163 - 🎤 Voice Assistant inizializzato
+2026-12-30 21:08:09 | WARNING  | voice_assistant:initialize:182 - ⚠️ Whisper non disponibile - STT disabilitato
+2026-12-30 21:08:09 | SUCCESS  | voice_assistant:initialize:189 - ✅ TTS con voce clonata inizializzato
+2026-12-30 21:08:09 | WARNING  | voice_assistant:initialize:269 - ⚠️ Nessun motore wake word disponibile
+2026-12-30 21:08:09 | ERROR    | voice_assistant:initialize:273 - ❌ sounddevice non disponibile - input audio non funzionerà
+2026-12-30 21:08:09 | ERROR    | voice_assistant:start:1015 - ❌ Inizializzazione fallita
+2026-12-30 21:08:09 | WARNING  | __main__:initialize:503 - ⚠️ Voice Assistant non avviato
+2026-12-30 21:08:09 | INFO     | __main__:initialize:506 - 🎤 Voice: wake word hey_jarvis (OpenWakeWord) | Hotkey: F16 (Fn+F4)
+2026-12-30 21:08:09 | INFO     | __main__:initialize:510 - 🔌 Avvio Home Assistant WebSocket...
+2026-12-30 21:08:09 | INFO     | ha_websocket:_connect_and_listen:114 - 🔌 Connessione a HA WebSocket: ws://192.168.178.189:8123/api/websocket
+2026-12-30 21:08:09 | SUCCESS  | ha_websocket:_connect_and_listen:141 - ✅ HA WebSocket autenticato
+2026-12-30 21:08:09 | INFO     | ha_websocket:_subscribe_events:176 - 📡 Iscritto a eventi state_changed
+2026-12-30 21:08:09 | INFO     | ha_websocket:_subscribe_events:193 - 📡 Iscritto a eventi call_service
+2026-12-30 21:08:10 | SUCCESS  | ha_websocket:start:78 - ✅ HA WebSocket connesso e autenticato
+2026-12-30 21:08:10 | INFO     | __main__:initialize:516 - ✅ Home Assistant WebSocket avviato
+2026-12-30 21:08:10 | SUCCESS  | __main__:initialize:538 - ✅ Jarvis inizializzato
+2026-12-30 21:08:10 | INFO     | telegram_bot:start_polling:75 - 🤖 Avvio polling Telegram...
+2026-12-30 21:08:10 | SUCCESS  | telegram_bot:start_polling:82 - ✅ Polling attivo - Bot in ascolto
+2026-12-30 21:08:10 | INFO     | __main__:run:552 - ▶️ Loop principale avviato (intervallo: 300s)
+2026-12-30 21:08:10 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 21:13:10 | INFO     | __main__:_maybe_run_scheduled_security_scan:423 - ⚡ Esecuzione scansione sicurezza rapida programmata...
+2026-12-30 21:13:10 | INFO     | security_scanner:run_quick_scan:625 - ⚡ Scansione rapida (ID: 20261230_210809)
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_processes:61 - 🔄 Scansione processi sospetti...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] process: Processo sospetto rilevato: systemd-networkd
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] process: Processo sospetto rilevato: python -m http.server
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 26620.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 99832.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 279456.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 22720.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 40600.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 6868.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 24500.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2888.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23600.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 12096.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9296.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 47000.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 306452.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2816892.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 18764.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1425700.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 543420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220548.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 17976.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 317876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 309260.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 624696.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 126124.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 3077136.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 10748.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 3643400.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1969324.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1821092.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1821348.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1673628.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7060.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 14872.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8488.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 4676.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1333912.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 10192864.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2698956.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 515316.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 318836.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23116.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23020.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8564.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 26300.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9008.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 334848.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9892.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9008.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 395872.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 838632.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268560.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 155064.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220984.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 221204.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 221144.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220984.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 222616.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 222620.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 223920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 224180.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 224716.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7532544.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7536.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 35420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7536.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 35420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1585188.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1459380.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7736924.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2509912.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 62016.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 17916.0%
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_network:173 - 🌐 Scansione connessioni di rete...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 8080
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 22
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 80
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 443
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 443
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 22
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 80
+2026-12-30 21:13:10 | INFO     | __main__:_maybe_run_scheduled_security_scan:428 - ✅ Quick scan completato: 183 findings
+2026-12-30 21:13:10 | INFO     | __main__:_maybe_run_scheduled_security_scan:432 - 🛡️ Esecuzione scansione sicurezza completa programmata...
+2026-12-30 21:13:10 | INFO     | security_scanner:run_full_scan:583 - 🚀 Avvio scansione sicurezza completa (ID: 20261230_210809)
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_processes:61 - 🔄 Scansione processi sospetti...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] process: Processo sospetto rilevato: systemd-networkd
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] process: Processo sospetto rilevato: python -m http.server
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo root non standard
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 26620.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 99832.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 279456.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 22720.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 40600.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 6868.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 24500.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2888.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23600.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 12096.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9296.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 47000.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 306452.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2816892.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 18764.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1425700.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 543420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220548.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 17976.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 317876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 309260.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 624696.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 126124.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 3077136.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 10748.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 3643400.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1969324.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1821092.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1821348.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1673628.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7060.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 14872.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 16920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8488.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 4676.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1333912.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 10192864.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2698956.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 515316.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 318836.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23116.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 23020.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8564.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 26300.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 8876.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9008.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 334848.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9892.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 9008.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 395872.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 838632.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268560.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 155064.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220984.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 221204.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 221144.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 220984.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 222616.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 222620.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 223920.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 224180.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 224716.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7532544.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7536.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 35420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7536.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 35420.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1585188.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1268304.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 1459380.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 7736924.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 2509912.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 62016.0%
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] process: Processo ad alta memoria: 17916.0%
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_network:173 - 🌐 Scansione connessioni di rete...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 8080
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 22
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 80
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 443
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 443
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 22
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] network: Porta sospetta in ascolto: 80
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_filesystem:264 - 📁 Scansione filesystem...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] file: Pattern sospetto in file avvio: secureboot-db.service
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] file: Pattern sospetto in file avvio: cloud-init-network.service
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] file: Pattern sospetto in file avvio: cloud-config.service
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] file: Pattern sospetto in file avvio: cloud-init-local.service
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [HIGH] file: Pattern sospetto in file avvio: cloud-final.service
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_integrity:377 - 🛡️  Verifica integrità sistema...
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_auth_logs:453 - 🔐 Scansione log autenticazione...
+2026-12-30 21:13:10 | INFO     | security_scanner:scan_config:521 - ⚙️  Verifica configurazioni sicurezza...
+2026-12-30 21:13:10 | WARNING  | security_scanner:add_finding:53 - 🔍 [MEDIUM] config: Configurazione SSH insicura
+2026-12-30 21:13:10 | SUCCESS  | security_scanner:run_full_scan:620 - ✅ Scansione completata in 0.1s - 189 findings
+2026-12-30 21:13:10 | INFO     | __main__:_maybe_run_scheduled_security_scan:437 - ✅ Full scan completato: 189 findings
+2026-12-30 21:13:10 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 21:13:10 | ERROR    | __main__:_run_deal_scan:599 - Error in deal scan: name 'find_telegram_windows' is not defined
+2026-12-30 21:13:48 | INFO     | telegram_bot:handle_message:696 - ❓ Domanda utente (chat 8227546716): che file riesci a vedere in /mnt/server-nas?
+2026-12-30 21:13:48 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 21:13:48 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 21:13:48 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 21:13:48 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 21:13:49 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']

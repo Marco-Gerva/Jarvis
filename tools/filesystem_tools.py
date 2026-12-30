@@ -1,6 +1,7 @@
 """
 Filesystem Tools for JARVIS Function Calling
 Tool sandboxati per lettura/scrittura file, basati su registry.py.
+Accesso a percorsi multipli consentiti, esclusi file di sistema.
 """
 
 import os
@@ -8,8 +9,28 @@ import shutil
 import time
 from .registry import tool
 
-ALLOWED_ROOT = os.path.realpath(os.path.expanduser("/srv/dati"))
-BLOCKED_PATTERNS = [".ssh", ".gnupg", "credentials", ".env", "id_rsa"]
+# Radici consentite per l'accesso filesystem
+ALLOWED_ROOTS = [
+    os.path.realpath(os.path.expanduser("/srv/dati")),   # Dati Jarvis, Honcho, freellmapi
+    os.path.realpath(os.path.expanduser("/mnt")),        # Mount esterni (HDD, NAS, ecc.)
+    os.path.realpath(os.path.expanduser("/home/marco")), # Home utente
+    os.path.realpath(os.path.expanduser("/tmp")),        # File temporanei
+]
+
+# Pattern bloccati (file sensibili)
+BLOCKED_PATTERNS = [
+    ".ssh", ".gnupg", "credentials", ".env", "id_rsa",
+    "id_ed25519", "id_dsa", "authorized_keys", "known_hosts",
+    "passwd", "shadow", "sudoers", "private_key", "secret",
+    "api_key", "token", "password", "passwd", "bak", "backup",
+]
+
+# Percorsi di sistema sempre bloccati (anche se dentro allowed roots per errore)
+SYSTEM_BLOCKED_PREFIXES = [
+    "/etc/", "/bin/", "/sbin/", "/sys/", "/proc/", "/boot/",
+    "/root/", "/var/lib/docker/", "/var/lib/kubelet/",
+    "/usr/bin/", "/usr/sbin/", "/lib/", "/lib64/",
+]
 
 
 class FilesystemAccessError(PermissionError):
@@ -17,19 +38,62 @@ class FilesystemAccessError(PermissionError):
     pass
 
 
-def safe_path(user_path: str) -> str:
-    candidate = os.path.realpath(os.path.join(ALLOWED_ROOT, user_path))
+def is_path_allowed(candidate: str) -> bool:
+    """Verifica se il percorso reale è dentro una delle radici consentite."""
+    real_candidate = os.path.realpath(candidate)
+    
+    # Controlla se è dentro una radice consentita
+    allowed = False
+    for root in ALLOWED_ROOTS:
+        root_real = os.path.realpath(root)
+        if real_candidate == root_real or real_candidate.startswith(root_real + os.sep):
+            allowed = True
+            break
+    
+    if not allowed:
+        return False
+    
+    # Blocca percorsi di sistema anche se per errore dentro allowed roots
+    for prefix in SYSTEM_BLOCKED_PREFIXES:
+        if real_candidate.startswith(os.path.realpath(prefix)):
+            return False
+    
+    return True
 
-    if candidate != ALLOWED_ROOT and not candidate.startswith(ALLOWED_ROOT + os.sep):
-        raise FilesystemAccessError(
-            f"Path fuori dalla sandbox consentita ({ALLOWED_ROOT}): {user_path}"
-        )
 
+def is_path_blocked(candidate: str) -> bool:
+    """Verifica se il percorso contiene pattern bloccati."""
     lowered = candidate.lower()
     for pattern in BLOCKED_PATTERNS:
         if pattern in lowered:
-            raise FilesystemAccessError(f"Percorso riservato, accesso negato: {user_path}")
+            return True
+    return False
 
+
+def safe_path(user_path: str) -> str:
+    """
+    Converte un path utente (relativo o assoluto) in path reale validato.
+    
+    Accetta sia percorsi relativi (rispetto alla prima radice consentita)
+    che percorsi assoluti, purché dentro ALLOWED_ROOTS.
+    """
+    # Se path assoluto, usalo direttamente
+    if os.path.isabs(user_path):
+        candidate = os.path.realpath(user_path)
+    else:
+        # Relativo alla prima radice consentita
+        base_root = ALLOWED_ROOTS[0]
+        candidate = os.path.realpath(os.path.join(base_root, user_path))
+    
+    if not is_path_allowed(candidate):
+        allowed_str = ", ".join(ALLOWED_ROOTS)
+        raise FilesystemAccessError(
+            f"Path fuori dalle directory consentite ({allowed_str}): {user_path}"
+        )
+    
+    if is_path_blocked(candidate):
+        raise FilesystemAccessError(f"Percorso riservato, accesso negato: {user_path}")
+    
     return candidate
 
 
