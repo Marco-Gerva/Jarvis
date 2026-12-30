@@ -49385,3 +49385,52 @@ Al momento la **luce cucina**...
 2026-12-30 21:13:48 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
 2026-12-30 21:13:48 | INFO     | llm_local:__init__:63 -    Modello: auto
 2026-12-30 21:13:49 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:21:19 | SUCCESS  | llm_local:__init__:60 - ✅ freellmapi client inizializzato
+2026-12-30 21:21:19 | INFO     | llm_local:__init__:61 -    Base URL: http://localhost:3001/v1
+2026-12-30 21:21:19 | INFO     | llm_local:__init__:62 -    API Key: freellmapi-c47109802...
+2026-12-30 21:21:19 | INFO     | llm_local:__init__:63 -    Modello: auto
+2026-12-30 21:21:19 | INFO     | __main__:_load_processed_ids:452 - 📂 Caricati 0 ID email già processate
+2026-12-30 21:21:19 | SUCCESS  | __main__:main:891 - 🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081
+2026-12-30 21:21:19 | INFO     | __main__:initialize:468 - 🚀 Inizializzazione Jarvis...
+2026-12-30 21:21:19 | INFO     | __main__:initialize:471 - 🧠 Inizializzazione Honcho Memory...
+2026-12-30 21:21:19 | SUCCESS  | __main__:initialize:474 - ✅ Honcho Memory: connesso e pronto
+2026-12-30 21:21:19 | SUCCESS  | telegram_bot:initialize:68 - ✅ Telegram Bot inizializzato
+2026-12-30 21:21:19 | INFO     | __main__:initialize:480 - 📡 Telegram: polling attivo
+2026-12-30 21:21:19 | INFO     | __main__:initialize:483 - 🛡️ Security: scanner attivo
+2026-12-30 21:21:19 | INFO     | __main__:initialize:486 - 🦙 LLM: llama3.2:3b pronto
+2026-12-30 21:21:19 | INFO     | __main__:initialize:498 - 🎤 Avvio Voice Assistant di default...
+2026-12-30 21:21:19 | INFO     | voice_assistant:__init__:163 - 🎤 Voice Assistant inizializzato
+2026-12-30 21:21:19 | WARNING  | voice_assistant:initialize:182 - ⚠️ Whisper non disponibile - STT disabilitato
+2026-12-30 21:21:19 | SUCCESS  | voice_assistant:initialize:189 - ✅ TTS con voce clonata inizializzato
+2026-12-30 21:21:19 | WARNING  | voice_assistant:initialize:269 - ⚠️ Nessun motore wake word disponibile
+2026-12-30 21:21:19 | ERROR    | voice_assistant:initialize:273 - ❌ sounddevice non disponibile - input audio non funzionerà
+2026-12-30 21:21:19 | ERROR    | voice_assistant:start:1015 - ❌ Inizializzazione fallita
+2026-12-30 21:21:19 | WARNING  | __main__:initialize:503 - ⚠️ Voice Assistant non avviato
+2026-12-30 21:21:19 | INFO     | __main__:initialize:506 - 🎤 Voice: wake word hey_jarvis (OpenWakeWord) | Hotkey: F16 (Fn+F4)
+2026-12-30 21:21:19 | INFO     | __main__:initialize:510 - 🔌 Avvio Home Assistant WebSocket...
+2026-12-30 21:21:19 | INFO     | ha_websocket:_connect_and_listen:114 - 🔌 Connessione a HA WebSocket: ws://192.168.178.189:8123/api/websocket
+2026-12-30 21:21:19 | SUCCESS  | ha_websocket:_connect_and_listen:141 - ✅ HA WebSocket autenticato
+2026-12-30 21:21:19 | INFO     | ha_websocket:_subscribe_events:176 - 📡 Iscritto a eventi state_changed
+2026-12-30 21:21:19 | INFO     | ha_websocket:_subscribe_events:193 - 📡 Iscritto a eventi call_service
+2026-12-30 21:21:19 | SUCCESS  | ha_websocket:start:78 - ✅ HA WebSocket connesso e autenticato
+2026-12-30 21:21:19 | INFO     | __main__:initialize:516 - ✅ Home Assistant WebSocket avviato
+2026-12-30 21:21:19 | SUCCESS  | __main__:initialize:538 - ✅ Jarvis inizializzato
+2026-12-30 21:21:19 | INFO     | telegram_bot:start_polling:75 - 🤖 Avvio polling Telegram...
+2026-12-30 21:21:19 | SUCCESS  | telegram_bot:start_polling:82 - ✅ Polling attivo - Bot in ascolto
+2026-12-30 21:21:19 | INFO     | __main__:run:552 - ▶️ Loop principale avviato (intervallo: 300s)
+2026-12-30 21:21:19 | INFO     | __main__:run_poll_cycle:543 - 🔄 Ciclo di polling (Gmail disabilitato - solo sicurezza/voce)
+2026-12-30 21:21:28 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:21:43 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:21:44 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:21:59 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['run_shell_command']
+2026-12-30 21:22:00 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:22:05 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['get_current_time']
+2026-12-30 21:22:12 | SUCCESS  | llm_local:chat:266 - ✅ Risposta chat (4653 token): **Meteo di oggi**  
+Non ho informazioni sulla tua posizione, quindi non posso di...
+2026-12-30 21:22:16 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:22:19 | SUCCESS  | llm_local:chat:266 - ✅ Risposta chat (3887 token): Ecco i contenuti della cartella **/home/marco**:
+
+```
+.bash_history        .bash...
+2026-12-30 21:22:23 | SUCCESS  | llm_local:chat:255 - ✅ Tool calls: ['list_directory']
+2026-12-30 21:22:28 | SUCCESS  | llm_local:chat:266 - ✅ Risposta chat (4213 token): Ecco l'elenco dei file e delle cartelle presenti nella radice del progetto **JAR...

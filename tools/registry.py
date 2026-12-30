@@ -5,6 +5,7 @@ Manages tool definitions and execution.
 
 import inspect
 import json
+import concurrent.futures
 from typing import Callable, Dict, List, Any, Optional
 from dataclasses import dataclass, field
 from functools import wraps
@@ -25,6 +26,9 @@ class ToolRegistry:
 
     def __init__(self):
         self._tools: Dict[str, Tool] = {}
+        # Thread pool for tool execution with timeout
+        self._executor = concurrent.futures.ThreadPoolExecutor(max_workers=4, thread_name_prefix="tool-exec")
+        self._default_timeout = 10  # seconds
 
     def register(self, tool: Tool) -> None:
         """Register a tool."""
@@ -52,8 +56,8 @@ class ToolRegistry:
             })
         return result
 
-    def execute(self, name: str, arguments: Dict[str, Any], approved: bool = False) -> Any:
-        """Execute a tool by name with arguments."""
+    def execute(self, name: str, arguments: Dict[str, Any], approved: bool = False, timeout: Optional[float] = None) -> Any:
+        """Execute a tool by name with arguments, with optional timeout."""
         tool = self._tools.get(name)
         if not tool:
             raise ValueError(f"Tool '{name}' not found")
@@ -80,10 +84,15 @@ class ToolRegistry:
             if param not in arguments:
                 raise ValueError(f"Missing required parameter: {param}")
 
-        # Execute the function
+        # Execute the function with timeout
+        timeout = timeout or self._default_timeout
+        future = self._executor.submit(tool.function, **arguments)
         try:
-            result = tool.function(**arguments)
+            result = future.result(timeout=timeout)
             return result
+        except concurrent.futures.TimeoutError:
+            future.cancel()
+            raise RuntimeError(f"Tool '{name}' timed out after {timeout}s")
         except Exception as e:
             raise RuntimeError(f"Tool '{name}' execution failed: {e}")
 

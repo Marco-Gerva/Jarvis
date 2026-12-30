@@ -785,7 +785,9 @@ async def websocket_handler(websocket, path=None):
                                     tool_args = tc["function"]["arguments"]
 
                                     try:
-                                        tool_result = registry.execute(tool_name, tool_args)
+                                        # Use 15s timeout for filesystem tools, 30s for others
+                                        timeout = 15 if tool_name in ("read_file", "list_directory", "write_file", "create_directory", "get_file_info", "move_file", "delete_file", "edit_file") else 30
+                                        tool_result = registry.execute(tool_name, tool_args, timeout=timeout)
                                         tool_result_str = json.dumps(tool_result) if not isinstance(tool_result, str) else tool_result
                                     except Exception as e:
                                         tool_result_str = json.dumps({"error": str(e)})
