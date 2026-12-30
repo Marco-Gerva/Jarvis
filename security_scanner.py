@@ -598,8 +598,12 @@ class SecurityScanner:
     # MAIN SCAN ORCHESTRATOR
     # ============================================================
 
-    def run_full_scan(self) -> Dict[str, Any]:
-        """Run all security scans and return summary."""
+    def run_full_scan(self, detailed: bool = False) -> Dict[str, Any]:
+        """Run all security scans and return summary.
+        
+        Args:
+            detailed: If True, includes full findings list. If False, returns aggregated summary only.
+        """
         logger.info(f"🚀 Avvio scansione sicurezza completa (ID: {self.scan_id})")
         self.findings = []
 
@@ -614,34 +618,62 @@ class SecurityScanner:
         self.scan_config()
 
         elapsed = time.time() - start_time
-
-        # Summarize
+        
+        # Always compute aggregated summary
+        severity_counts = {
+            "CRITICAL": len([f for f in self.findings if f.severity == "CRITICAL"]),
+            "HIGH": len([f for f in self.findings if f.severity == "HIGH"]),
+            "MEDIUM": len([f for f in self.findings if f.severity == "MEDIUM"]),
+            "LOW": len([f for f in self.findings if f.severity == "LOW"]),
+            "INFO": len([f for f in self.findings if f.severity == "INFO"]),
+        }
+        
+        # Count by category
+        by_category = {}
+        for f in self.findings:
+            by_category[f.category] = by_category.get(f.category, 0) + 1
+        
+        # Build aggregated finding summaries
+        finding_summaries = {}
+        for f in self.findings:
+            key = f"{f.severity}:{f.title}"
+            if key not in finding_summaries:
+                finding_summaries[key] = {
+                    "severity": f.severity,
+                    "category": f.category,
+                    "title": f.title,
+                    "description": f.description,
+                    "remediation": f.remediation,
+                    "count": 0,
+                    "details_sample": f.details
+                }
+            finding_summaries[key]["count"] += 1
+        
         summary = {
             "scan_id": self.scan_id,
             "timestamp": datetime.now().isoformat(),
             "duration_seconds": round(elapsed, 2),
             "platform": "macOS" if self.is_macos else "Linux",
             "total_findings": len(self.findings),
-            "by_severity": {
-                "CRITICAL": len([f for f in self.findings if f.severity == "CRITICAL"]),
-                "HIGH": len([f for f in self.findings if f.severity == "HIGH"]),
-                "MEDIUM": len([f for f in self.findings if f.severity == "MEDIUM"]),
-                "LOW": len([f for f in self.findings if f.severity == "LOW"]),
-                "INFO": len([f for f in self.findings if f.severity == "INFO"])
-            },
-            "by_category": {},
-            "findings": [asdict(f) for f in self.findings]
+            "by_severity": severity_counts,
+            "by_category": by_category,
+            "finding_summaries": list(finding_summaries.values()) if not detailed else None,
+            "findings": [asdict(f) for f in self.findings] if detailed else None
         }
 
-        # Category breakdown
+        # Category breakdown (for backwards compatibility)
         for f in self.findings:
             summary["by_category"][f.category] = summary["by_category"].get(f.category, 0) + 1
 
         logger.success(f"✅ Scansione completata in {elapsed:.1f}s - {len(self.findings)} findings")
         return summary
 
-    def run_quick_scan(self) -> Dict[str, Any]:
-        """Run quick scan (processes + network only)."""
+    def run_quick_scan(self, detailed: bool = False) -> Dict[str, Any]:
+        """Run quick scan (processes + network only).
+        
+        Args:
+            detailed: If True, includes full findings list. If False, returns aggregated summary only.
+        """
         logger.info(f"⚡ Scansione rapida (ID: {self.scan_id})")
         self.findings = []
         start_time = time.time()
@@ -650,20 +682,49 @@ class SecurityScanner:
         self.scan_network()
 
         elapsed = time.time() - start_time
-        return {
+        
+        # Always compute aggregated summary
+        severity_counts = {
+            "CRITICAL": len([f for f in self.findings if f.severity == "CRITICAL"]),
+            "HIGH": len([f for f in self.findings if f.severity == "HIGH"]),
+            "MEDIUM": len([f for f in self.findings if f.severity == "MEDIUM"]),
+            "LOW": len([f for f in self.findings if f.severity == "LOW"]),
+        }
+        
+        # Count by category
+        by_category = {}
+        for f in self.findings:
+            by_category[f.category] = by_category.get(f.category, 0) + 1
+        
+        # Build aggregated finding summaries (one per unique title)
+        finding_summaries = {}
+        for f in self.findings:
+            key = f"{f.severity}:{f.title}"
+            if key not in finding_summaries:
+                finding_summaries[key] = {
+                    "severity": f.severity,
+                    "category": f.category,
+                    "title": f.title,
+                    "description": f.description,
+                    "remediation": f.remediation,
+                    "count": 0,
+                    "details_sample": f.details
+                }
+            finding_summaries[key]["count"] += 1
+        
+        summary = {
             "scan_id": self.scan_id,
             "timestamp": datetime.now().isoformat(),
             "duration_seconds": round(elapsed, 2),
             "type": "quick",
             "total_findings": len(self.findings),
-            "by_severity": {
-                "CRITICAL": len([f for f in self.findings if f.severity == "CRITICAL"]),
-                "HIGH": len([f for f in self.findings if f.severity == "HIGH"]),
-                "MEDIUM": len([f for f in self.findings if f.severity == "MEDIUM"]),
-                "LOW": len([f for f in self.findings if f.severity == "LOW"]),
-            },
-            "findings": [asdict(f) for f in self.findings]
+            "by_severity": severity_counts,
+            "by_category": by_category,
+            "finding_summaries": list(finding_summaries.values()) if not detailed else None,
+            "findings": [asdict(f) for f in self.findings] if detailed else None
         }
+        
+        return summary
 
     def format_for_telegram(self, summary: Dict, max_findings: int = 5) -> str:
         """Format scan results for Telegram message."""

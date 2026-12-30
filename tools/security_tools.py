@@ -9,33 +9,37 @@ from security_scanner import SecurityScanner
 
 @tool(
     name="security_quick_scan",
-    description="Esegue una scansione di sicurezza rapida (processi + rete). Durata ~5-10s.",
+    description="Esegue una scansione di sicurezza rapida (processi + rete). Durata ~5-10s. Restituisce summary aggregato per default.",
     parameters={
         "type": "object",
-        "properties": {},
+        "properties": {
+            "detailed": {"type": "boolean", "description": "Se true, include tutti i finding dettagliati. Default false per summary aggregato.", "default": False}
+        },
         "required": []
     }
 )
-def security_quick_scan() -> dict:
+def security_quick_scan(detailed: bool = False) -> dict:
     """Esegue una scansione rapida: processi sospetti + connessioni di rete."""
     scanner = SecurityScanner()
-    result = scanner.run_quick_scan()
+    result = scanner.run_quick_scan(detailed=detailed)
     return result
 
 
 @tool(
     name="security_full_scan",
-    description="Esegue una scansione di sicurezza completa (processi, rete, filesystem, integrità, auth, config). Durata ~30-60s.",
+    description="Esegue una scansione di sicurezza completa (processi, rete, filesystem, integrità, auth, config). Durata ~30-60s. Restituisce summary aggregato per default.",
     parameters={
         "type": "object",
-        "properties": {},
+        "properties": {
+            "detailed": {"type": "boolean", "description": "Se true, include tutti i finding dettagliati. Default false per summary aggregato.", "default": False}
+        },
         "required": []
     }
 )
-def security_full_scan() -> dict:
+def security_full_scan(detailed: bool = False) -> dict:
     """Esegue una scansione completa di tutti i vettori di sicurezza."""
     scanner = SecurityScanner()
-    result = scanner.run_full_scan()
+    result = scanner.run_full_scan(detailed=detailed)
     return result
 
 
