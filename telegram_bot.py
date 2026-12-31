@@ -738,31 +738,37 @@ class TelegramBot:
         await update.message.reply_text(msg)
 
     async def cmd_remote_shell(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-        """Esegue comando shell su dispositivo remoto. Uso: /remote_shell device_id=ID command=\"cmd\""""
+        """Esegue comando shell su dispositivo remoto. Uso: /remote_shell device_id=ID command="cmd\""""
         chat_id = update.message.chat_id
-        args = context.args
-        if len(args) < 2:
+        text = update.message.text
+        if len(context.args) < 2:
             await update.message.reply_text(
                 "❌ Uso: /remote_shell device_id=ID command=\"comando\"\n"
                 "Es: /remote_shell device_id=abc123 command=\"ls -la\""
             )
             return
-        
-        # Parse arguments
+
+        # Parse arguments - use full text to handle quoted commands with spaces
         device_id = None
         command = None
-        for arg in args:
-            if arg.startswith("device_id="):
-                device_id = arg.split("=", 1)[1]
-            elif arg.startswith("command="):
-                command = arg.split("=", 1)[1]
-        
+
+        # Find device_id
+        import re
+        device_id_match = re.search(r'device_id=(\S+)', text)
+        if device_id_match:
+            device_id = device_id_match.group(1).strip('"\'')
+
+        # Find command - everything after command= until end
+        command_match = re.search(r'command=(.+)$', text)
+        if command_match:
+            command = command_match.group(1).strip('"\'')
+
         if not device_id or not command:
             await update.message.reply_text("❌ Specifica device_id e command")
             return
-        
+
         await update.message.reply_text(f"⏳ Esecuzione su {device_id[:8]}...: <code>{command}</code>", parse_mode="HTML")
-        
+
         try:
             from tools.registry import get_registry
             registry = get_registry()
@@ -773,6 +779,9 @@ class TelegramBot:
             await update.message.reply_text(f"✅ Risultato:\n<pre>{output}</pre>", parse_mode="HTML")
         except Exception as e:
             await update.message.reply_text(f"❌ Errore: {e}")
+
+
+
 
     async def cmd_remote_notify(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
         """Invia notifica su dispositivo remoto. Uso: /remote_notify device_id=ID message=\"test\" title=\"Titolo\""""

@@ -22,7 +22,13 @@ async def _get_connection(device_id: str, server_url: str = "ws://192.168.178.79
     """Get or create WebSocket connection to remote device via Jarvis server."""
     if device_id in _remote_connections:
         ws = _remote_connections[device_id]
-        if ws.open:
+        # Check connection state properly (websockets 17.x uses state property)
+        is_open = False
+        try:
+            is_open = ws.state.name == "OPEN" if hasattr(ws, 'state') else False
+        except:
+            is_open = False
+        if is_open:
             return ws
     
     # Connect via Jarvis server which proxies to device

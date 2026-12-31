@@ -720,8 +720,15 @@ async def websocket_handler(websocket, path=None):
                         _device_registry.update_last_seen(device_id)
                         
                     elif msg_type == "result":
-                        # Forward result to waiting request (if any)
-                        pass
+                        # Forward result to waiting HUD client
+                        request_id = data.get("request_id")
+                        logger.info(f"Received result from device {device_id} for request_id={request_id}: {data}")
+                        if request_id and request_id in _pending_device_requests:
+                            future = _pending_device_requests.pop(request_id)
+                            if not future.done():
+                                future.set_result(data.get("payload", {}))
+                        else:
+                            logger.warning(f"No pending request for request_id: {request_id}")
                         
                     elif msg_type == "execute":
                         # Forward execute request to device (from Jarvis)
@@ -1063,6 +1070,9 @@ _device_registry = DeviceRegistry()
 # Global set to track connected HUD WebSocket clients
 _hud_clients = set()
 
+# Pending requests from HUD clients waiting for device results
+_pending_device_requests: Dict[str, asyncio.Future] = {}
+
 async def broadcast_system_stats():
     """Periodically send CPU/RAM stats to all connected HUD clients."""
     while True:
@@ -1110,7 +1120,13 @@ async def main():
     jarvis = Jarvis()
 
     # Start WebSocket server for HUD connectivity
-    ws_server = await websockets.serve(websocket_handler, "0.0.0.0", 9091, ping_interval=20, ping_timeout=10)
+    ws_server = await websockets.serve(
+        websocket_handler, "0.0.0.0", 9091, 
+        ping_interval=30,
+        ping_timeout=20,
+        max_queue=100,
+        close_timeout=10
+    )
     logger.success("🔌 HUD WebSocket server avviato su ws://0.0.0.0:9091")
 
     # Start background task for periodic system stats broadcast to HUD clients
