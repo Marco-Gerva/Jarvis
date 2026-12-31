@@ -61,6 +61,9 @@ class Jarvis:
         self.honcho = HonchoService(self.settings)
         # Conversation memory for persisting context between HUD messages (Honcho-backed)
         self.memory = HonchoMemory(self.honcho, session_id="hud")
+        # Remote device registry (global from module)
+        from __main__ import _device_registry as _global_device_registry
+        self._device_registry = _global_device_registry
         self._security_scan_interval = 86400  # 24 hours in seconds
 
         # Scheduled security scans
@@ -648,8 +651,101 @@ async def get_system_stats():
     return {"cpu": cpu, "ram": ram_used_percent}
 
 async def websocket_handler(websocket, path=None):
-    """WebSocket handler for HUD connections."""
-    # Add new client to the connected set
+    """WebSocket handler for HUD connections and remote device agents."""
+    # Check if this is a device agent connection (query params contain device_id)
+    logger.info(f"WebSocket connection: path={path}")
+    query = ""
+    if path and "?" in path:
+        query = path.split("?")[-1]
+    # Also check websocket.request.path if available (websockets library)
+    elif hasattr(websocket, 'request') and hasattr(websocket.request, 'path') and "?" in websocket.request.path:
+        query = websocket.request.path.split("?")[-1]
+    elif hasattr(websocket, 'path') and "?" in websocket.path:
+        query = websocket.path.split("?")[-1]
+    elif hasattr(websocket, 'request') and hasattr(websocket.request, 'headers') and 'sec-websocket-protocol' in websocket.request.headers:
+        # Fallback: check headers
+        pass
+    
+    params = dict(param.split("=") for param in query.split("&") if "=" in param) if query else {}
+    is_device = "device_id" in params
+    logger.info(f"WebSocket: is_device={is_device}, params={params}, query={query}")
+    
+    if is_device:
+        # Handle device agent connection
+        device_id = params.get("device_id", "")
+        device_name = params.get("name", device_id)
+        caps = params.get("caps", "").split(",") if params.get("caps") else []
+        print(f"DEBUG: caps = {caps!r}, type = {type(caps)}")
+        
+        print(f"DEBUG: About to create device_info for {device_id}")
+        try:
+            device_info = {
+                "device_id": device_id,
+                "name": device_name,
+                "capabilities": caps,
+                "user_agent": "Unknown"
+            }
+            print(f"DEBUG: device_info created, keys = {list(device_info.keys())}")
+        except Exception as e:
+            print(f"DEBUG ERROR creating device_info: {e}")
+            import traceback
+            traceback.print_exc()
+            raise
+        
+        _device_registry.register(device_id, device_info, websocket)
+        logger.info(f"📱 Device agent connected: {device_id}")
+        
+        try:
+            async for message in websocket:
+                try:
+                    logger.info(f"Raw message from device {device_id}: {message!r} (type: {type(message).__name__})")
+                    # Check if message is already a dict (some websocket libs auto-parse)
+                    if isinstance(message, dict):
+                        data = message
+                    else:
+                        data = json.loads(message)
+                    # Handle case where JSON is a string instead of object
+                    if isinstance(data, str):
+                        logger.warning(f"Received string message from device {device_id}: {data}")
+                        continue
+                    logger.info(f"Device {device_id} message: {data}")
+                    msg_type = data.get("type", "unknown")
+                    
+                    if msg_type == "device_register":
+                        # Update device info
+                        payload = data.get("payload", {})  # Use data, not message
+                        if isinstance(payload, dict):
+                            _device_registry.devices[device_id].update(payload)
+                        _device_registry.devices[device_id]["connected"] = True
+                        _device_registry.update_last_seen(device_id)
+                        
+                    elif msg_type == "result":
+                        # Forward result to waiting request (if any)
+                        pass
+                        
+                    elif msg_type == "execute":
+                        # Forward execute request to device (from Jarvis)
+                        pass
+                        
+                    elif msg_type == "ping":
+                        await websocket.send(json.dumps({"type": "pong"}))
+                        
+                except json.JSONDecodeError:
+                    logger.warning(f"Invalid JSON from device {device_id}")
+                except Exception as e:
+                    logger.error(f"Error handling device message: {e}")
+        except websockets.exceptions.ConnectionClosed:
+            logger.info(f"📱 Device {device_id} disconnected")
+        finally:
+            # Don't unregister - keep device info but mark as disconnected
+            if device_id in _device_registry.devices:
+                _device_registry.devices[device_id]["connected"] = False
+                _device_registry.devices[device_id]["last_disconnect"] = datetime.now().isoformat()
+            if device_id in _device_registry.device_connections:
+                del _device_registry.device_connections[device_id]
+        return  # Exit early for device connections
+    
+    # Regular HUD client connection
     _hud_clients.add(websocket)
     logger.debug(f"🔌 Nuovo client HUD connesso. Totale client: {len(_hud_clients)}")
     try:
@@ -657,6 +753,8 @@ async def websocket_handler(websocket, path=None):
             try:
                 data = json.loads(message)
                 msg_type = data.get("type", "unknown")
+                if msg_type not in ("ping", "get_status"):
+                    logger.info(f"📨 HUD WebSocket [{msg_type}]: {str(data)[:120]}")
 
                 if msg_type == "ping":
                     await websocket.send(json.dumps({"type": "pong"}))
@@ -692,8 +790,69 @@ async def websocket_handler(websocket, path=None):
                             "success": True,
                             "findings": result.get("total_findings", 0)
                         }))
-                else:
+                elif msg_type == "list_devices":
+                    # List all registered remote devices
+                    devices = _device_registry.list_devices()
+                    await websocket.send(json.dumps({
+                        "type": "device_list",
+                        "devices": devices,
+                        "count": len(devices)
+                    }))
+                elif msg_type == "device_info":
+                    # Get info for specific device
+                    device_id = data.get("device_id")
+                    device = _device_registry.get_device(device_id)
+                    if device:
+                        await websocket.send(json.dumps({
+                            "type": "device_info",
+                            "device": device
+                        }))
+                    else:
+                        await websocket.send(json.dumps({
+                            "type": "error",
+                            "message": f"Device {device_id} not found"
+                        }))
+                elif msg_type == "device_execute":
+                    # Proxy execute command to remote device
+                    device_id = data.get("device_id")
+                    action = data.get("action")
+                    params = data.get("params", {})
+                    request_id = data.get("request_id")
+                    
+                    conn = _device_registry.get_connection(device_id)
+                    # Check connection state properly (websockets 17.x uses state property)
+                    is_open = False
+                    if conn:
+                        try:
+                            is_open = conn.state.name == "OPEN" if hasattr(conn, 'state') else False
+                        except:
+                            is_open = False
+                    logger.info(f"device_execute: device_id={device_id}, action={action}, params={params}, request_id={request_id}, is_open={is_open}")
+                    if is_open:
+                        request_data = {
+                            "type": "execute",
+                            "payload": {  # Agent expects action/params inside payload
+                                "action": action,
+                                "params": params
+                            },
+                            "request_id": data.get("request_id", f"req_{int(time.time()*1000)}")
+                        }
+                        logger.info(f"About to send to device {device_id}: conn={conn}, conn.state={conn.state if hasattr(conn, 'state') else 'no state'}")
+                        await conn.send(json.dumps(request_data))
+                        logger.info(f"Sent execute to device {device_id}: {request_data}")
+                        await websocket.send(json.dumps({
+                            "type": "execute_sent",
+                            "device_id": device_id,
+                            "request_id": request_id
+                        }))
+                    else:
+                        await websocket.send(json.dumps({
+                            "type": "error",
+                            "message": f"Device {device_id} not connected"
+                        }))
+                elif msg_type == "echo":
                     user_text = data.get("original", "")
+                    logger.info(f"💬 HUD Chat: {user_text[:100]}")
                     
                     # Check for explicit memory command
                     is_memory_query = user_text.strip().lower().startswith("/memoria") or \
@@ -837,6 +996,70 @@ async def websocket_handler(websocket, path=None):
         logger.debug(f"🔌 Client HUD disconnesso. Totale client remaining: {len(_hud_clients)}")
 
 
+# Device Registry for Remote Agents
+class DeviceRegistry:
+    """Registry for remote Jarvis agents."""
+    
+    def __init__(self):
+        self.devices: Dict[str, Dict] = {}
+        self.device_connections: Dict[str, any] = {}
+    
+    def register(self, device_id: str, device_info: Dict, websocket) -> None:
+        """Register a new device."""
+        self.devices[device_id] = {
+            **device_info,
+            "registered_at": datetime.now().isoformat(),
+            "last_seen": datetime.now().isoformat(),
+            "connected": True
+        }
+        self.device_connections[device_id] = websocket
+        logger.info(f"📱 Device registered: {device_info.get('name', device_id)} ({device_id})")
+    
+    def unregister(self, device_id: str) -> None:
+        """Unregister a device."""
+        if device_id in self.devices:
+            name = self.devices[device_id].get('name', device_id)
+            del self.devices[device_id]
+            logger.info(f"📱 Device unregistered: {name} ({device_id})")
+        if device_id in self.device_connections:
+            del self.device_connections[device_id]
+    
+    def get_device(self, device_id: str) -> Optional[Dict]:
+        """Get device info."""
+        return self.devices.get(device_id)
+    
+    def list_devices(self) -> List[Dict]:
+        """List all registered devices."""
+        result = []
+        for k, v in self.devices.items():
+            device_info = {"device_id": k, **v}
+            # Add connection status - check if connection exists and is open
+            is_connected = False
+            if k in self.device_connections:
+                conn = self.device_connections[k]
+                # Check connection state (websockets 17.x uses state property)
+                try:
+                    is_connected = conn.state.name == "OPEN" if hasattr(conn, 'state') else False
+                except:
+                    is_connected = False
+            device_info["connected"] = is_connected
+            result.append(device_info)
+        return result
+    
+    def get_connection(self, device_id: str):
+        """Get websocket connection for device."""
+        return self.device_connections.get(device_id)
+    
+    def update_last_seen(self, device_id: str) -> None:
+        """Update last seen timestamp."""
+        if device_id in self.devices:
+            self.devices[device_id]["last_seen"] = datetime.now().isoformat()
+
+
+# Global device registry
+_device_registry = DeviceRegistry()
+
+
 # Global set to track connected HUD WebSocket clients
 _hud_clients = set()
 
@@ -887,8 +1110,8 @@ async def main():
     jarvis = Jarvis()
 
     # Start WebSocket server for HUD connectivity
-    ws_server = await websockets.serve(websocket_handler, "0.0.0.0", 8081, ping_interval=20, ping_timeout=10)
-    logger.success("🔌 HUD WebSocket server avviato su ws://0.0.0.0:8081")
+    ws_server = await websockets.serve(websocket_handler, "0.0.0.0", 9091, ping_interval=20, ping_timeout=10)
+    logger.success("🔌 HUD WebSocket server avviato su ws://0.0.0.0:9091")
 
     # Start background task for periodic system stats broadcast to HUD clients
     broadcast_task = asyncio.create_task(broadcast_system_stats())

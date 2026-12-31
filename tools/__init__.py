@@ -12,6 +12,7 @@ from .builtin import get_system_stats, get_current_time, run_shell_command
 from . import ha_tools  # noqa: F401 - registers @tool decorated HA functions
 from . import filesystem_tools  # noqa: F401
 from . import security_tools  # noqa: F401
+from . import remote_device  # noqa: F401
 
 __all__ = [
     "ToolRegistry",

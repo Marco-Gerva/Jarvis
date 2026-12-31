@@ -8,7 +8,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="JARVIS">
 <title>JARVIS HUD — Mobile</title>
-<meta name="claude:search" content="Versione mobile del JARVIS HUD: Arc Reactor neurale animato al centro, orologio e data in alto, chat box in basso, senza i pulsanti laterali della versione desktop. Tema blu/ciano scuro stile sci-fi, pensato per schermi di telefono.">
+  <link rel="icon" type="image/jpeg" href="Jarvis%20logo.JPG">
+  <link rel="apple-touch-icon" href="Jarvis%20logo.JPG"><meta name="claude:search" content="Versione mobile del JARVIS HUD: Arc Reactor neurale animato al centro, orologio e data in alto, chat box in basso, senza i pulsanti laterali della versione desktop. Tema blu/ciano scuro stile sci-fi, pensato per schermi di telefono.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
@@ -203,7 +204,7 @@ const maxRetries = 5;
 
 function hudWsConnect() {
   const hostname = location.hostname;
-  const wsPath = `ws://${hostname}:8081`;
+  const wsPath = `ws://${hostname}:9091`;
   hudWs = new WebSocket(wsPath);
 
   hudWs.onopen = function() {

@@ -63,6 +63,18 @@ class TelegramBot:
         self.application.add_handler(CommandHandler("security", self.cmd_security))
         self.application.add_handler(CommandHandler("security_quick", self.cmd_security_quick))
         self.application.add_handler(CommandHandler("security_full", self.cmd_security_full))
+        # Remote device commands
+        self.application.add_handler(CommandHandler("remote_device_list", self.cmd_remote_device_list))
+        self.application.add_handler(CommandHandler("remote_device_discover", self.cmd_remote_device_discover))
+        self.application.add_handler(CommandHandler("remote_shell", self.cmd_remote_shell))
+        self.application.add_handler(CommandHandler("remote_notify", self.cmd_remote_notify))
+        self.application.add_handler(CommandHandler("remote_sysinfo", self.cmd_remote_sysinfo))
+        self.application.add_handler(CommandHandler("remote_fs_read", self.cmd_remote_fs_read))
+        self.application.add_handler(CommandHandler("remote_fs_write", self.cmd_remote_fs_write))
+        self.application.add_handler(CommandHandler("remote_fs_list", self.cmd_remote_fs_list))
+        self.application.add_handler(CommandHandler("remote_screenshot", self.cmd_remote_screenshot))
+        self.application.add_handler(CommandHandler("remote_adb", self.cmd_remote_adb))
+        self.application.add_handler(CommandHandler("remote_kdeconnect", self.cmd_remote_kdeconnect))
         self.application.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, self.handle_message))
 
         logger.success("✅ Telegram Bot inizializzato")
@@ -686,6 +698,298 @@ class TelegramBot:
         msg = jarvis.security_scanner.format_for_telegram(result, max_findings=10)
         msg = f"🛡️ <b>Full Scan Results</b>\n\n{msg}"
         await update.message.reply_html(msg)
+
+
+    # ===== Remote Device Commands =====
+
+    async def cmd_remote_device_list(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Lista dispositivi remoti connessi."""
+        chat_id = update.message.chat_id
+        if not hasattr(self, '_jarvis_instance') or self._jarvis_instance is None:
+            await update.message.reply_text("❌ Jarvis non inizializzato.")
+            return
+        
+        devices = self._jarvis_instance._device_registry.list_devices()
+        if not devices:
+            await update.message.reply_text("📭 Nessun dispositivo remoto connesso.")
+            return
+        
+        msg = "📱 <b>Dispositivi remoti connessi:</b>\n\n"
+        for d in devices:
+            caps = ", ".join(d.get('capabilities', [])) or "nessuna"
+            msg += (
+                f"• <b>{d.get('name', 'Unknown')}</b>\n"
+                f"  <code>{d['device_id']}</code>\n"
+                f"  Capabilities: {caps}\n"
+                f"  Last seen: {d.get('last_seen', 'N/A')}\n\n"
+            )
+        await update.message.reply_html(msg)
+
+    async def cmd_remote_device_discover(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Scansiona per dispositivi remoti."""
+        await update.message.reply_text("🔍 Scansione dispositivi remoti...")
+        devices = self._jarvis_instance._device_registry.list_devices()
+        if devices:
+            msg = f"✅ Trovati {len(devices)} dispositivi:\n"
+            for d in devices:
+                msg += f"• {d.get('name', d['device_id'])} (<code>{d['device_id']}</code>)\n"
+        else:
+            msg = "📭 Nessun dispositivo trovato."
+        await update.message.reply_text(msg)
+
+    async def cmd_remote_shell(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Esegue comando shell su dispositivo remoto. Uso: /remote_shell device_id=ID command=\"cmd\""""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 2:
+            await update.message.reply_text(
+                "❌ Uso: /remote_shell device_id=ID command=\"comando\"\n"
+                "Es: /remote_shell device_id=abc123 command=\"ls -la\""
+            )
+            return
+        
+        # Parse arguments
+        device_id = None
+        command = None
+        for arg in args:
+            if arg.startswith("device_id="):
+                device_id = arg.split("=", 1)[1]
+            elif arg.startswith("command="):
+                command = arg.split("=", 1)[1]
+        
+        if not device_id or not command:
+            await update.message.reply_text("❌ Specifica device_id e command")
+            return
+        
+        await update.message.reply_text(f"⏳ Esecuzione su {device_id[:8]}...: <code>{command}</code>", parse_mode="HTML")
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_shell", {"device_id": device_id, "command": command}, timeout=30)
+            output = result.get("output", str(result))
+            if len(output) > 3500:
+                output = output[:3500] + "\n... (troncato)"
+            await update.message.reply_text(f"✅ Risultato:\n<pre>{output}</pre>", parse_mode="HTML")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_notify(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Invia notifica su dispositivo remoto. Uso: /remote_notify device_id=ID message=\"test\" title=\"Titolo\""""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 2:
+            await update.message.reply_text(
+                "❌ Uso: /remote_notify device_id=ID message=\"testo\" [title=\"Titolo\"]"
+            )
+            return
+        
+        device_id = None
+        message = None
+        title = "Jarvis"
+        for arg in args:
+            if arg.startswith("device_id="):
+                device_id = arg.split("=", 1)[1]
+            elif arg.startswith("message="):
+                message = arg.split("=", 1)[1]
+            elif arg.startswith("title="):
+                title = arg.split("=", 1)[1]
+        
+        if not device_id or not message:
+            await update.message.reply_text("❌ Specifica device_id e message")
+            return
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_notify", {"device_id": device_id, "message": message, "title": title}, timeout=10)
+            await update.message.reply_text(f"✅ Notifica inviata: {result}")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_sysinfo(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Ottiene info sistema da dispositivo remoto. Uso: /remote_sysinfo device_id=ID"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 1:
+            await update.message.reply_text("❌ Uso: /remote_sysinfo device_id=ID")
+            return
+        
+        device_id = args[0].split("=", 1)[1] if "=" in args[0] else args[0]
+        
+        await update.message.reply_text(f"⏳ Recupero info sistema da {device_id[:8]}...")
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_system_info", {"device_id": device_id}, timeout=15)
+            
+            if isinstance(result, dict) and "error" in result:
+                await update.message.reply_text(f"❌ Errore: {result['error']}")
+                return
+            
+            import json
+            msg = f"💻 <b>Info sistema {device_id[:8]}:</b>\n<pre>{json.dumps(result, indent=2, default=str)}</pre>"
+            if len(msg) > 4000:
+                msg = msg[:4000] + "\n... (troncato)"
+            await update.message.reply_html(msg)
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_fs_read(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Legge file da dispositivo remoto. Uso: /remote_fs_read device_id=ID path=/path/file"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 2:
+            await update.message.reply_text("❌ Uso: /remote_fs_read device_id=ID path=/path/file")
+            return
+        
+        device_id = None
+        path = None
+        for arg in args:
+            if arg.startswith("device_id="):
+                device_id = arg.split("=", 1)[1]
+            elif arg.startswith("path="):
+                path = arg.split("=", 1)[1]
+        
+        if not device_id or not path:
+            await update.message.reply_text("❌ Specifica device_id e path")
+            return
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_read_file", {"device_id": device_id, "path": path}, timeout=15)
+            
+            if isinstance(result, dict) and "error" in result:
+                await update.message.reply_text(f"❌ Errore: {result['error']}")
+                return
+            
+            content = result.get("content", str(result))
+            if len(content) > 3500:
+                content = content[:3500] + "\n... (troncato)"
+            await update.message.reply_text(f"📄 <b>File: {path}</b>\n<pre>{content}</pre>", parse_mode="HTML")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_fs_write(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Scrive file su dispositivo remoto. Uso: /remote_fs_write device_id=ID path=/path/file content=\"testo\""""
+        chat_id = update.message.chat_id
+        text = update.message.text
+        import re
+        device_id_match = re.search(r'device_id=(\S+)', text)
+        path_match = re.search(r'path=(\S+)', text)
+        content_match = re.search(r'content=(.+)$', text)
+        
+        if not device_id_match or not path_match or not content_match:
+            await update.message.reply_text("❌ Uso: /remote_fs_write device_id=ID path=/path/file content=\"testo\"")
+            return
+        
+        device_id = device_id_match.group(1)
+        path = path_match.group(1)
+        content = content_match.group(1)
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_write_file", {"device_id": device_id, "path": path, "content": content}, timeout=15)
+            await update.message.reply_text(f"✅ File scritto: {result}")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_fs_list(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Elenca directory su dispositivo remoto. Uso: /remote_fs_list device_id=ID [path=/path]"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 1:
+            await update.message.reply_text("❌ Uso: /remote_fs_list device_id=ID [path=/path]")
+            return
+        
+        device_id = args[0].split("=", 1)[1] if "=" in args[0] else args[0]
+        path = "~"
+        if len(args) > 1 and "=" in args[1]:
+            path = args[1].split("=", 1)[1]
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_list_dir", {"device_id": device_id, "path": path}, timeout=15)
+            
+            if isinstance(result, dict) and "error" in result:
+                await update.message.reply_text(f"❌ Errore: {result['error']}")
+                return
+            
+            entries = result.get("entries", result)
+            if isinstance(entries, list):
+                msg = f"📁 <b>Directory {path} su {device_id[:8]}:</b>\n"
+                for e in entries[:50]:
+                    t = "📁" if e.get("is_dir") else "📄"
+                    msg += f"{t} {e.get('name', '?')} ({e.get('size', '?')} bytes)\n"
+            else:
+                msg = f"📁 <b>Directory {path}:</b>\n<pre>{str(entries)[:3500]}</pre>"
+            await update.message.reply_html(msg)
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_screenshot(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Cattura screenshot da dispositivo remoto. Uso: /remote_screenshot device_id=ID"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 1:
+            await update.message.reply_text("❌ Uso: /remote_screenshot device_id=ID")
+            return
+        
+        device_id = args[0].split("=", 1)[1] if "=" in args[0] else args[0]
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_shell", {"device_id": device_id, "command": "screencapture -x /tmp/screenshot.png && base64 /tmp/screenshot.png"}, timeout=30)
+            await update.message.reply_text(f"📸 Screenshot: {str(result)[:200]}...")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_adb(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Esegue comando ADB su dispositivo remoto. Uso: /remote_adb device_id=ID [command=devices]"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 1:
+            await update.message.reply_text("❌ Uso: /remote_adb device_id=ID [command=devices]")
+            return
+        
+        device_id = args[0].split("=", 1)[1] if "=" in args[0] else args[0]
+        command = "devices"
+        if len(args) > 1 and "=" in args[1]:
+            command = args[1].split("=", 1)[1]
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_adb", {"device_id": device_id, "command": command}, timeout=30)
+            await update.message.reply_text(f"📱 ADB: <pre>{str(result)[:3500]}</pre>", parse_mode="HTML")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
+
+    async def cmd_remote_kdeconnect(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """Esegue comando KDE Connect su dispositivo remoto. Uso: /remote_kdeconnect device_id=ID [command=--list-devices]"""
+        chat_id = update.message.chat_id
+        args = context.args
+        if len(args) < 1:
+            await update.message.reply_text("❌ Uso: /remote_kdeconnect device_id=ID [command=--list-devices]")
+            return
+        
+        device_id = args[0].split("=", 1)[1] if "=" in args[0] else args[0]
+        command = "--list-devices"
+        if len(args) > 1 and "=" in args[1]:
+            command = args[1].split("=", 1)[1]
+        
+        try:
+            from tools.registry import get_registry
+            registry = get_registry()
+            result = await registry.execute("remote_kdeconnect", {"device_id": device_id, "command": command}, timeout=30)
+            await update.message.reply_text(f"📱 KDE Connect: <pre>{str(result)[:3500]}</pre>", parse_mode="HTML")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Errore: {e}")
 
     # ===== Message Handler (Q&A) =====
 

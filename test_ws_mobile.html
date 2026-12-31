@@ -51,7 +51,7 @@ function log(msg, type='info') {
 }
 
 function setStatus(connected) {
-  statusEl.textContent = connected ? '✅ Connesso a ws://' + location.hostname + ':8081' : '❌ Disconnesso';
+  statusEl.textContent = connected ? '✅ Connesso a ws://' + location.hostname + ':9091' : '❌ Disconnesso';
   statusEl.className = 'status ' + (connected ? 'connected' : 'disconnected');
   btnConnect.disabled = connected;
   btnDisconnect.disabled = !connected;
@@ -59,7 +59,7 @@ function setStatus(connected) {
 }
 
 function connect() {
-  const wsUrl = `ws://${location.hostname}:8081`;
+  const wsUrl = `ws://${location.hostname}:9091`;
   log(`Connessione a ${wsUrl}...`);
   
   ws = new WebSocket(wsUrl);
