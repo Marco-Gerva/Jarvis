@@ -162,17 +162,26 @@ class RemoteAgent:
 
     async def handle_message(self, message: str):
         """Handle incoming message from server."""
+        # CRITICAL DEBUG - see if we even receive the message
+        logger.critical(f"🔥 MAC RECEIVED: {message[:200]}")
+        
         try:
             data = json.loads(message)
             msg_type = data.get("type")
             payload = data.get("payload", {})
             request_id = data.get("request_id")
 
+            # DEBUG
+            logger.info(f"RECEIVED: type={msg_type}, payload={payload}, request_id={request_id}")
+
             if msg_type == "execute":
+                logger.info(f"EXECUTE: action={payload.get('action')}, params={payload.get('params')}")
                 await self.handle_execute(payload, request_id)
             elif msg_type == "ping":
+                logger.info(f"PING received, sending pong")
                 await self.send_message("pong", {}, request_id)
             elif msg_type == "get_capabilities":
+                logger.info(f"GET_CAPABILITIES received")
                 caps = self.get_device_info()
                 await self.send_message("capabilities", asdict(caps), request_id)
             elif msg_type == "disconnect":
@@ -183,18 +192,27 @@ class RemoteAgent:
 
         except Exception as e:
             logger.error(f"Error handling message: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
 
     async def handle_execute(self, payload: Dict[str, Any], request_id: str):
         """Execute command on local device."""
         action = payload.get("action")
         params = payload.get("params", {})
 
+        logger.critical(f"🔥 HANDLE_EXECUTE: action={action}, params={params}, request_id={request_id}")
+
         try:
             result = await self.execute_action(action, params)
+            logger.critical(f"🔥 EXECUTE_RESULT: success=True, result={result}")
             await self.send_message("result", {"success": True, "data": result}, request_id)
+            logger.critical(f"🔥 RESULT_SENT: request_id={request_id}")
         except Exception as e:
             logger.error(f"Execution error: {e}")
+            import traceback
+            logger.error(traceback.format_exc())
             await self.send_message("result", {"success": False, "error": str(e)}, request_id)
+            logger.critical(f"🔥 ERROR_RESULT_SENT: request_id={request_id}")
 
     async def execute_action(self, action: str, params: Dict[str, Any]) -> Any:
         """Execute local action based on type."""
@@ -226,6 +244,29 @@ class RemoteAgent:
         timeout = params.get("timeout", 30)
         cwd = params.get("cwd", "~")
         cwd = os.path.expanduser(cwd)
+
+        if not cmd:
+            raise ValueError("command required")
+
+        # Handle malformed commands from server (e.g., '"echo' instead of 'echo hello')
+        original_cmd = cmd
+        cmd = cmd.strip()
+        if cmd.startswith('"') and cmd.endswith('"') and len(cmd) > 2:
+            # Looks like a JSON-encoded string, unwrap it
+            cmd = cmd[1:-1]
+            logger.warning(f"Unwrapped JSON-quoted command: {original_cmd!r} -> {cmd!r}")
+        elif cmd.startswith("'") and cmd.endswith("'") and len(cmd) > 2:
+            cmd = cmd[1:-1]
+            logger.warning(f"Unwrapped single-quoted command: {original_cmd!r} -> {cmd!r}")
+        elif cmd.startswith('"') and not cmd.endswith('"'):
+            # Dangling quote - server sent malformed command like '"echo'
+            logger.warning(f"Malformed command (dangling quote): {original_cmd!r}, attempting recovery")
+            cmd = cmd[1:]
+        elif cmd.startswith("'") and not cmd.endswith("'"):
+            logger.warning(f"Malformed command (dangling single quote): {original_cmd!r}, attempting recovery")
+            cmd = cmd[1:]
+
+        logger.info(f"EXEC_SHELL: {cmd!r} (timeout={timeout}s, cwd={cwd})")
 
         proc = await asyncio.create_subprocess_shell(
             cmd,
