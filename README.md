@@ -43,59 +43,33 @@ python main.py    # con ambiente virtuale attivo
 
 ## 📋 Comandi Telegram
 
-┌────────────────────────┬────────────────────────────────────────────––┐
-│       Comando          │                  Descrizione                 │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /start                 │ Messaggio benvenuto                          │
-├────────────────────────┼────────────────────────────────────────────–-┤
-│ /help                  │ Messaggio di aiuto                           │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /status                │ Stato sistema (Gmail, Ollama, poll, email)   │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /latest                │ Ultima proposta ricevuta                     │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /chat                  │ Chat con LLM su telegram (con tools)         │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /chat_clear            │ Cancella storia chat                         │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /voice_on              │ Attiva Voice Assistant (wake word + hotkey)  │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /voice_off             │ Disattiva Voice Assistant                    │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /voice_status          │ Stato Voice Assistant                        │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /voice_test            │ Test TTS ("Test voce Jarvis...")             │
-├────────────────────────┼────────────────────────────────────────────––┤
-│ /security              │ Scan sicurezza rapido + summary              │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /security_quick        │ Scan rapido (processi + rete)                │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /security_full         │ Scan completo (tutti i controlli, salva JSON)│
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_device_list    │ Lista dispositivi remoti connessi            │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_device_discover│ Scansiona per agenti in rete                 │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_shell          │ Esegue comando shell su device remoto        │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_notify         │ Invia notifica desktop su device remoto      │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_sysinfo        │ Info sistema (CPU, RAM, disco) device remoto │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_screenshot     │ Cattura schermata device remoto (base64)     │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_clipboard      │ Legge/scrive clipboard device remoto         │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_read_file      │ Legge file da device remoto                  │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_write_file     │ Scrive file su device remoto                 │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_list_dir       │ Lista directory su device remoto             │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_adb            │ Comandi ADB (Android) su device remoto       │
-├────────────────────────┼───────────────────────────────────────────––─┤
-│ /remote_kdeconnect     │ Comandi KDE Connect su device remoto         │
-└────────────────────────┴───────────────────────────────────────────––─┘
+| Comando | Descrizione |
+|---------|-------------|
+| `/start` | Messaggio benvenuto |
+| `/help` | Messaggio di aiuto |
+| `/status` | Stato sistema (Gmail, Ollama, poll, email) |
+| `/latest` | Ultima proposta ricevuta |
+| `/chat` | Chat con LLM su telegram (con tools) |
+| `/chat_clear` | Cancella storia chat |
+| `/voice_on` | Attiva Voice Assistant (wake word + hotkey) |
+| `/voice_off` | Disattiva Voice Assistant |
+| `/voice_status` | Stato Voice Assistant |
+| `/voice_test` | Test TTS ("Test voce Jarvis...") |
+| `/security` | Scan sicurezza rapido + summary |
+| `/security_quick` | Scan rapido (processi + rete) |
+| `/security_full` | Scan completo (tutti i controlli, salva JSON) |
+| `/remote_device_list` | Lista dispositivi remoti connessi |
+| `/remote_device_discover` | Scansiona per agenti in rete |
+| `/remote_shell` | Esegue comando shell su device remoto |
+| `/remote_notify` | Invia notifica desktop su device remoto |
+| `/remote_sysinfo` | Info sistema (CPU, RAM, disco) device remoto |
+| `/remote_screenshot` | Cattura schermata device remoto (base64) |
+| `/remote_clipboard` | Legge/scrive clipboard device remoto |
+| `/remote_read_file` | Legge file da device remoto |
+| `/remote_write_file` | Scrive file su device remoto |
+| `/remote_list_dir` | Lista directory su device remoto |
+| `/remote_adb` | Comandi ADB (Android) su device remoto |
+| `/remote_kdeconnect` | Comandi KDE Connect su device remoto |
 
 ## Long-Lived access token di Home Assistant
 
