@@ -16,6 +16,49 @@ logger = logging.getLogger(__name__)
 _remote_connections: Dict[str, websockets.WebSocketClientProtocol] = {}
 _pending_requests: Dict[str, asyncio.Future] = {}
 _request_counter = 0
+_listener_tasks: Dict[str, asyncio.Task] = {}
+
+
+async def _message_listener(device_id: str, ws: websockets.WebSocketClientProtocol):
+    """Background task to listen for responses from the device and resolve pending futures."""
+    try:
+        async for message in ws:
+            try:
+                data = json.loads(message)
+                msg_type = data.get("type")
+                request_id = data.get("request_id")
+                
+                logger.debug(f"Received from device {device_id}: type={msg_type}, request_id={request_id}")
+                
+                if msg_type == "result" and request_id and request_id in _pending_requests:
+                    future = _pending_requests.pop(request_id)
+                    if not future.done():
+                        # Extract payload from the result message
+                        payload = data.get("payload", {})
+                        future.set_result(payload)
+                elif msg_type == "error" and request_id and request_id in _pending_requests:
+                    future = _pending_requests.pop(request_id)
+                    if not future.done():
+                        future.set_exception(Exception(data.get("message", "Unknown error")))
+                elif msg_type == "execute_sent":
+                    # Just a confirmation, ignore
+                    pass
+                else:
+                    logger.debug(f"Unhandled message type: {msg_type}")
+            except json.JSONDecodeError:
+                logger.warning(f"Invalid JSON from device {device_id}: {message}")
+            except Exception as e:
+                logger.error(f"Error processing message from device {device_id}: {e}")
+    except websockets.exceptions.ConnectionClosed:
+        logger.info(f"Connection to device {device_id} closed")
+    except Exception as e:
+        logger.error(f"Listener error for device {device_id}: {e}")
+    finally:
+        # Clean up pending requests for this device
+        for req_id, future in list(_pending_requests.items()):
+            if not future.done():
+                future.set_exception(ConnectionError(f"Connection to device {device_id} closed"))
+        _listener_tasks.pop(device_id, None)
 
 
 async def _get_connection(device_id: str, server_url: str = "ws://192.168.178.79:9091") -> websockets.WebSocketClientProtocol:
@@ -34,6 +77,12 @@ async def _get_connection(device_id: str, server_url: str = "ws://192.168.178.79
     # Connect via Jarvis server which proxies to device
     ws = await websockets.connect(f"{server_url}/device/{device_id}")
     _remote_connections[device_id] = ws
+    
+    # Start background listener for this connection
+    if device_id not in _listener_tasks or _listener_tasks[device_id].done():
+        task = asyncio.create_task(_message_listener(device_id, ws))
+        _listener_tasks[device_id] = task
+    
     return ws
 
 
@@ -43,16 +92,15 @@ def _next_request_id() -> str:
     return f"req_{_request_counter}"
 
 
-async def _send_and_wait(ws: websockets.WebSocketClientProtocol, action: str, params: dict, timeout: float = 30) -> dict:
+async def _send_and_wait(ws: websockets.WebSocketClientProtocol, device_id: str, action: str, params: dict, timeout: float = 30) -> dict:
     """Send action to remote device and wait for result."""
     request_id = _next_request_id()
     
     message = {
-        "type": "execute",
-        "payload": {
-            "action": action,
-            "params": params
-        },
+        "type": "device_execute",
+        "device_id": device_id,
+        "action": action,
+        "params": params,
         "request_id": request_id
     }
     
@@ -133,7 +181,7 @@ async def remote_shell(device_id: str, command: str, timeout: int = 30, cwd: str
     """Esegue comando shell su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "shell", {"command": command, "timeout": timeout, "cwd": cwd})
+        result = await _send_and_wait(ws, device_id, "shell", {"command": command, "timeout": timeout, "cwd": cwd})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -155,7 +203,7 @@ async def remote_read_file(device_id: str, path: str) -> dict:
     """Legge file da dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "read_file", {"path": path})
+        result = await _send_and_wait(ws, device_id, "read_file", {"path": path})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -178,7 +226,7 @@ async def remote_write_file(device_id: str, path: str, content: str) -> dict:
     """Scrive file su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "write_file", {"path": path, "content": content})
+        result = await _send_and_wait(ws, device_id, "write_file", {"path": path, "content": content})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -200,7 +248,7 @@ async def remote_list_dir(device_id: str, path: str = "~") -> dict:
     """Elenca directory su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "list_dir", {"path": path})
+        result = await _send_and_wait(ws, device_id, "list_dir", {"path": path})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -224,7 +272,7 @@ async def remote_notify(device_id: str, message: str, title: str = "Jarvis", urg
     """Invia notifica su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "notify", {"title": title, "message": message, "urgency": urgency})
+        result = await _send_and_wait(ws, device_id, "notify", {"title": title, "message": message, "urgency": urgency})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -247,7 +295,7 @@ async def remote_open_app(device_id: str, app: str, args: list = None) -> dict:
     """Apre app su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "open_app", {"app": app, "args": args or []})
+        result = await _send_and_wait(ws, device_id, "open_app", {"app": app, "args": args or []})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -269,7 +317,7 @@ async def remote_open_url(device_id: str, url: str) -> dict:
     """Apre URL su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "open_url", {"url": url})
+        result = await _send_and_wait(ws, device_id, "open_url", {"url": url})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -290,7 +338,7 @@ async def remote_get_clipboard(device_id: str) -> dict:
     """Ottiene clipboard da dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "get_clipboard", {})
+        result = await _send_and_wait(ws, device_id, "get_clipboard", {})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -312,7 +360,7 @@ async def remote_set_clipboard(device_id: str, text: str) -> dict:
     """Imposta clipboard su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "set_clipboard", {"text": text})
+        result = await _send_and_wait(ws, device_id, "set_clipboard", {"text": text})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -333,7 +381,7 @@ async def remote_system_info(device_id: str) -> dict:
     """Ottiene info sistema da dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "get_system_info", {})
+        result = await _send_and_wait(ws, device_id, "get_system_info", {})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -355,7 +403,7 @@ async def remote_adb(device_id: str, command: str = "devices") -> dict:
     """Esegue comando ADB su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "adb", {"command": command})
+        result = await _send_and_wait(ws, device_id, "adb", {"command": command})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}
@@ -377,7 +425,7 @@ async def remote_kdeconnect(device_id: str, command: str = "--list-devices") -> 
     """Esegue comando KDE Connect su dispositivo remoto."""
     try:
         ws = await _get_connection(device_id)
-        result = await _send_and_wait(ws, "kdeconnect", {"command": command})
+        result = await _send_and_wait(ws, device_id, "kdeconnect", {"command": command})
         return result
     except Exception as e:
         return {"error": str(e), "success": False}

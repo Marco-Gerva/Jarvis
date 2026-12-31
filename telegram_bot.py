@@ -773,7 +773,21 @@ class TelegramBot:
             from tools.registry import get_registry
             registry = get_registry()
             result = await registry.execute("remote_shell", {"device_id": device_id, "command": command}, timeout=30)
-            output = result.get("output", str(result))
+            
+            # Parse result structure: {"success": True, "data": {"stdout": "...", "stderr": "...", "returncode": 0}}
+            if isinstance(result, dict) and result.get("success") and "data" in result:
+                data = result["data"]
+                stdout = data.get("stdout", "").strip()
+                stderr = data.get("stderr", "").strip()
+                returncode = data.get("returncode", -1)
+                
+                if returncode == 0:
+                    output = stdout if stdout else "(comando eseguito, nessun output)"
+                else:
+                    output = f"Exit code: {returncode}\n{stdout}\n{stderr}".strip()
+            else:
+                output = str(result)
+            
             if len(output) > 3500:
                 output = output[:3500] + "\n... (troncato)"
             await update.message.reply_text(f"✅ Risultato:\n<pre>{output}</pre>", parse_mode="HTML")

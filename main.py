@@ -734,6 +734,67 @@ async def websocket_handler(websocket, path=None):
                         # Forward execute request to device (from Jarvis)
                         pass
                         
+                    elif msg_type == "device_execute":
+                        # Handle device_execute from controller tools (remote_device.py)
+                        # Proxy execute command to remote device
+                        target_device_id = data.get("device_id")
+                        action = data.get("action")
+                        params = data.get("params", {})
+                        request_id = data.get("request_id", f"req_{int(time.time()*1000)}")
+                        
+                        conn = _device_registry.get_connection(target_device_id)
+                        # Check connection state properly (websockets 17.x uses state property)
+                        is_open = False
+                        if conn:
+                            try:
+                                is_open = conn.state.name == "OPEN" if hasattr(conn, 'state') else False
+                            except:
+                                is_open = False
+                        logger.info(f"device_execute from tool: target_device_id={target_device_id}, action={action}, params={params}, request_id={request_id}, is_open={is_open}")
+                        if is_open:
+                            # Create future to wait for device result
+                            future = asyncio.get_event_loop().create_future()
+                            _pending_device_requests[request_id] = future
+                            
+                            request_data = {
+                                "type": "execute",
+                                "payload": {  # Agent expects action/params inside payload
+                                    "action": action,
+                                    "params": params
+                                },
+                                "request_id": request_id
+                            }
+                            logger.info(f"About to send to device {target_device_id}: conn={conn}, conn.state={conn.state if hasattr(conn, 'state') else 'no state'}")
+                            await conn.send(json.dumps({
+                                "type": "execute",
+                                "payload": {"action": action, "params": params},
+                                "request_id": request_id
+                            }))
+                            logger.info(f"Sent execute to device {target_device_id}: {request_id}")
+                            
+                            # Wait for device result with timeout
+                            try:
+                                result = await asyncio.wait_for(future, timeout=30)
+                                await websocket.send(json.dumps({
+                                    "type": "execute_result",
+                                    "device_id": target_device_id,
+                                    "request_id": request_id,
+                                    "payload": result
+                                }))
+                            except asyncio.TimeoutError:
+                                await websocket.send(json.dumps({
+                                    "type": "error",
+                                    "message": f"Device request timed out after 30s",
+                                    "request_id": request_id
+                                }))
+                            finally:
+                                _pending_device_requests.pop(request_id, None)
+                        else:
+                            await websocket.send(json.dumps({
+                                "type": "error",
+                                "message": f"Device {target_device_id} not connected"
+                            }))
+                        
                     elif msg_type == "ping":
                         await websocket.send(json.dumps({"type": "pong"}))
                         
@@ -824,7 +885,7 @@ async def websocket_handler(websocket, path=None):
                     device_id = data.get("device_id")
                     action = data.get("action")
                     params = data.get("params", {})
-                    request_id = data.get("request_id")
+                    request_id = data.get("request_id", f"req_{int(time.time()*1000)}")
                     
                     conn = _device_registry.get_connection(device_id)
                     # Check connection state properly (websockets 17.x uses state property)
@@ -836,22 +897,48 @@ async def websocket_handler(websocket, path=None):
                             is_open = False
                     logger.info(f"device_execute: device_id={device_id}, action={action}, params={params}, request_id={request_id}, is_open={is_open}")
                     if is_open:
+                        # Create future to wait for device result
+                        future = asyncio.get_event_loop().create_future()
+                        _pending_device_requests[request_id] = future
+                        
                         request_data = {
                             "type": "execute",
                             "payload": {  # Agent expects action/params inside payload
                                 "action": action,
                                 "params": params
                             },
-                            "request_id": data.get("request_id", f"req_{int(time.time()*1000)}")
+                            "request_id": request_id
                         }
                         logger.info(f"About to send to device {device_id}: conn={conn}, conn.state={conn.state if hasattr(conn, 'state') else 'no state'}")
-                        await conn.send(json.dumps(request_data))
-                        logger.info(f"Sent execute to device {device_id}: {request_data}")
+                        await conn.send(json.dumps({
+                            "type": "execute",
+                            "payload": {"action": action, "params": params},
+                            "request_id": request_id
+                        }))
+                        logger.info(f"Sent execute to device {device_id}: {request_id}")
                         await websocket.send(json.dumps({
                             "type": "execute_sent",
                             "device_id": device_id,
                             "request_id": request_id
                         }))
+                        
+                        # Wait for device result with timeout
+                        try:
+                            result = await asyncio.wait_for(future, timeout=30)
+                            await websocket.send(json.dumps({
+                                "type": "result",
+                                "device_id": device_id,
+                                "request_id": request_id,
+                                "payload": result
+                            }))
+                        except asyncio.TimeoutError:
+                            await websocket.send(json.dumps({
+                                "type": "error",
+                                "message": f"Device request timed out after 30s",
+                                "request_id": request_id
+                            }))
+                        finally:
+                            _pending_device_requests.pop(request_id, None)
                     else:
                         await websocket.send(json.dumps({
                             "type": "error",
