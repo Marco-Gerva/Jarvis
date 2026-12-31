@@ -38,6 +38,7 @@ cp .env.example .env  # e modifica con le tue credenziali
 ### Avvio
 ```bash
 python main.py    # con ambiente virtuale attivo
+python3 -m http.server 9090        #server per HUD porta (9090 default) cambiabile
 ```
 
 
